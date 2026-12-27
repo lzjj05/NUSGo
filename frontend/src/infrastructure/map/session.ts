@@ -1,4 +1,5 @@
 import type { LoadedTransitData } from '../../app/contracts/data'
+import type { BusRouteGeometry } from '@nusgo/shared/transit/types'
 import type { ShuttleVehiclePosition } from '@nusgo/shared'
 import { Marker } from 'maplibre-gl'
 import type {
@@ -454,7 +455,7 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       currentTransitIndex = data.index
       liveBusMarkers.setTransitData(data)
       if (stopsPinStopId && !data.index.stopById.has(stopsPinStopId)) stopsPinStopId = null
-      transitRouteLayers = createTransitRouteLayers(map, data.geometry)
+      transitRouteLayers = data.geometry ? createTransitRouteLayers(map, data.geometry) : null
       const routeColors = new Map(data.index.routes.map(({ id, color }) => [id, color] as const))
       shuttleStopMarkers = createShuttleStopMarkers(
         map,
@@ -477,6 +478,22 @@ export function createMapSession(options: MapSessionOptions): MapSession {
         pendingCameraFit = { kind: 'route', routeId: nextRouteId }
       }
       installJourneyRouteLayers()
+    },
+
+    setTransitGeometry(geometry: BusRouteGeometry) {
+      if (disposed || !transitData) return
+      transitData = { ...transitData, geometry }
+      liveBusMarkers.setTransitData(transitData)
+      transitRouteLayers?.dispose()
+      transitRouteLayers = createTransitRouteLayers(map, geometry)
+      applyRouteSelection(currentRouteSelection)
+      applyJourneyPresentation()
+      const pendingRouteFit = pendingCameraFit?.kind === 'route' ? pendingCameraFit : null
+      const routeId = pendingRouteFit?.routeId ?? currentRouteSelection.route?.id ?? null
+      if ((pendingRouteFit || currentRouteSelection.route) && getDisplayedPath() === null) {
+        pendingCameraFit = null
+        transitRouteLayers.fitRoute(transitData.index, geometry, routeId, viewportInsets)
+      }
     },
 
     setLiveVehicles(vehicles: readonly ShuttleVehiclePosition[], visible: boolean) {
@@ -504,7 +521,7 @@ export function createMapSession(options: MapSessionOptions): MapSession {
     },
 
     refitRoute() {
-      if (disposed || !transitData || !currentRouteSelection.route) return
+      if (disposed || !transitData?.geometry || !currentRouteSelection.route) return
       // The immediate fit replaces any fit still waiting for the next inset report.
       if (pendingCameraFit?.kind === 'route') pendingCameraFit = null
       transitRouteLayers?.fitRoute(
@@ -666,13 +683,17 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       pendingCameraFit = null
       if (pendingFit?.kind === 'venue' || pendingFit?.kind === 'building') {
         applyVenueFit(pendingFit)
-      } else if (pendingFit?.kind === 'route' && transitData) {
-        transitRouteLayers?.fitRoute(
-          transitData.index,
-          transitData.geometry,
-          pendingFit.routeId,
-          viewportInsets,
-        )
+      } else if (pendingFit?.kind === 'route') {
+        if (transitData?.geometry) {
+          transitRouteLayers?.fitRoute(
+            transitData.index,
+            transitData.geometry,
+            pendingFit.routeId,
+            viewportInsets,
+          )
+        } else {
+          pendingCameraFit = pendingFit
+        }
       } else if (pendingFit?.kind === 'journey') {
         fitJourneyOptions(getDisplayedJourneyOptions())
       }
@@ -823,6 +844,11 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       map.zoomOut({ duration: 200 })
     },
 
+    resetNorth() {
+      if (disposed) return
+      map.resetNorth()
+    },
+
     resetView(target: MapResetTarget) {
       if (disposed) return
       pendingCameraFit = null
@@ -840,7 +866,7 @@ export function createMapSession(options: MapSessionOptions): MapSession {
         fitTripEndpoints(target.coordinates)
         return
       }
-      if (transitData) {
+      if (transitData?.geometry) {
         transitRouteLayers?.fitRoute(
           transitData.index,
           transitData.geometry,

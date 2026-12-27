@@ -203,8 +203,7 @@ describe('CommunityWaypointPanel', () => {
     })).toBeTruthy()
     expect(screen.getByText('Stephen Riady Centre')).toBeTruthy()
     const detailPanel = screen.getByRole('region', { name: waypoints[0]?.displayLabel })
-    expect(within(detailPanel).getByText('Water cooler')).toBeTruthy()
-    expect(screen.getByText('Floor 1')).toBeTruthy()
+    expect(within(detailPanel).getByText('Water cooler · Floor 1')).toBeTruthy()
     expect(screen.getByText('Beside the east stairwell.')).toBeTruthy()
     expect(screen.queryByText('Accessibility')).toBeNull()
     expect(screen.queryByText('NUS Campus Facilities')).toBeNull()
@@ -232,5 +231,18 @@ describe('CommunityWaypointPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('switch', { name: 'Show Water cooler on map' })).toBeTruthy()
     expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows decorative category skeletons and a live status while approved waypoints load', () => {
+    const pendingLoad = vi.fn<CommunityWaypointLoader>(() => new Promise(() => undefined))
+    const { container } = render(<DiscoveryHarness load={pendingLoad} />)
+
+    const skeleton = container.querySelector('.ui-skeleton-list--category')
+    expect(skeleton?.getAttribute('aria-hidden')).toBe('true')
+    expect(container.querySelectorAll('.ui-skeleton-row--category')).toHaveLength(4)
+    const status = screen.getByText('Loading approved Community Waypoints…')
+    expect(status.getAttribute('role')).toBe('status')
+    expect(status.classList.contains('visually-hidden')).toBe(true)
+    expect(screen.queryByText('Community Waypoints could not be loaded.')).toBeNull()
   })
 })

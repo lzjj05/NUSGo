@@ -13,6 +13,7 @@
   background: var(--surface-control);
   font: 500 var(--font-size-control)/1.2 var(--sans);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .button[data-content-layout='label'],
@@ -23,35 +24,21 @@
 .button[data-size='lg'] {
   min-height: var(--control-height-lg);
   padding-inline: var(--space-3);
-  border-radius: var(--radius-control-lg);
+  border-radius: var(--radius-control);
   font-size: var(--font-size-control-lg);
   font-weight: 600;
 }
 
 .button[data-variant='primary'] {
-  border-color: var(--accent);
-  color: var(--text-inverse);
-  background: var(--accent);
+  border-color: var(--primary-action-bg);
+  color: var(--primary-action-fg);
+  background: var(--primary-action-bg);
 }
 
 .button[data-variant='ghost'] {
   border-color: transparent;
   color: var(--accent);
   background: transparent;
-}
-
-/* Inline back links keep their compact arrow-and-label geometry. */
-.button[data-back-button-mode='inline'] {
-  min-height: 0;
-  gap: var(--space-1);
-  padding: 3px;
-  border: 0;
-}
-
-.button[data-back-button-mode='inline'] svg {
-  flex-basis: 17px;
-  width: 17px;
-  height: 17px;
 }
 
 .button[aria-pressed='true'] {
@@ -70,6 +57,19 @@
   border-color: transparent;
   color: var(--accent);
   background: transparent;
+}
+
+/* Quiet icon buttons are neutral chrome: no box at rest, neutral icon, neutral surface on hover and press. */
+
+.button[data-variant='quiet'] {
+  border-color: transparent;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.button[data-variant='quiet']:not(:disabled):not([aria-pressed='true']):active {
+  color: var(--text-primary);
+  background: var(--surface-control-hover);
 }
 
 .button svg {
@@ -125,9 +125,10 @@
   cursor: not-allowed;
 }
 
-/* Ghost controls tint on hover and focus; disabled ghost and plain controls stay transparent. */
+/* Ghost controls tint on hover and focus; disabled ghost, plain and quiet controls stay transparent. */
 .button[data-variant='ghost']:disabled,
-.button[data-variant='plain']:disabled {
+.button[data-variant='plain']:disabled,
+.button[data-variant='quiet']:disabled {
   border-color: transparent;
   background: transparent;
 }
@@ -148,6 +149,7 @@
   font: 500 var(--font-size-control)/1.2 var(--sans);
   text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .menu-item svg {
@@ -169,7 +171,8 @@
 
 @media (hover: hover) {
   .button[data-variant='primary']:not(:disabled):not([aria-pressed='true']):not([aria-expanded='true']):hover {
-    background-color: var(--accent-hover);
+    border-color: var(--primary-action-hover);
+    background-color: var(--primary-action-hover);
   }
 
   .button[data-variant='secondary']:not(:disabled):not([aria-pressed='true']):not([aria-expanded='true']):hover {
@@ -178,6 +181,11 @@
 
   .button[data-variant='plain']:not(:disabled):hover svg {
     opacity: 0.7;
+  }
+
+  .button[data-variant='quiet']:not(:disabled):not([aria-pressed='true']):hover {
+    color: var(--text-primary);
+    background-color: var(--surface-control-hover);
   }
 
   .button[data-variant='ghost']:not(:disabled):not([aria-pressed='true']):hover,

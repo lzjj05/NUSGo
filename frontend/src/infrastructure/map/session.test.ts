@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMapSession } from './session'
 import { JOURNEY_ROUTE_SOURCE_ID } from './path-layers'
@@ -6,7 +8,6 @@ import {
   createValidTransitNetwork,
 } from '../../domain/transit/test-fixtures'
 import { createTransitIndex } from '../../domain/transit'
-import { generateShuttleTimingData } from '@nusgo/shared/transit/timing'
 import type { BusRouteGeometry } from '@nusgo/shared/transit/types'
 import type { Path } from '@nusgo/shared/routing/path'
 import type { Venue } from '@nusgo/shared/venue/types'
@@ -44,6 +45,13 @@ vi.mock('maplibre-gl', () => {
     readonly paintProperties = new globalThis.Map<string, unknown>()
     readonly layoutProperties = new globalThis.Map<string, unknown>()
     readonly filters = new globalThis.Map<string, unknown>()
+    readonly featureStates = new globalThis.Map<string, Record<string, unknown>>()
+    readonly setFeatureState = vi.fn(
+      (target: { source: string; id: string | number }, state: Record<string, unknown>) => {
+        const id = String(target.id)
+        this.featureStates.set(id, { ...(this.featureStates.get(id) ?? {}), ...state })
+      },
+    )
     readonly on = vi.fn((event: string, handler: (...args: never[]) => void) => {
       const handlers = this.handlers.get(event) ?? new Set()
       handlers.add(handler)
@@ -111,6 +119,14 @@ vi.mock('maplibre-gl', () => {
         ? fakeMapState.popupCloseButton
         : null,
     }))
+    readonly canvasAttributes = new globalThis.Map<string, string>()
+    readonly canvasFocus = vi.fn()
+    readonly getCanvas = vi.fn(() => ({
+      setAttribute: (name: string, value: string) => {
+        this.canvasAttributes.set(name, value)
+      },
+      focus: this.canvasFocus,
+    }))
     readonly fitBounds = vi.fn()
     readonly setPadding = vi.fn()
     readonly unproject = vi.fn(() => ({ lng: 0, lat: 0 }))
@@ -124,6 +140,7 @@ vi.mock('maplibre-gl', () => {
     readonly easeTo = vi.fn()
     readonly zoomIn = vi.fn()
     readonly zoomOut = vi.fn()
+    readonly resetNorth = vi.fn()
     readonly queryRenderedFeatures = vi.fn(() => [])
     readonly remove = vi.fn()
 
@@ -248,6 +265,10 @@ vi.mock('maplibre-gl', () => {
       return this
     }
 
+    setLngLat() {
+      return this
+    }
+
     on(event: string, handler: () => void) {
       const handlers = this.handlers.get(event) ?? new Set()
       handlers.add(handler)
@@ -268,6 +289,11 @@ vi.mock('maplibre-gl', () => {
       this.open = true
       this.handlers.get('open')?.forEach((handler) => handler())
     }
+
+    addTo() {
+      this.show()
+      return this
+    }
   }
 
   return {
@@ -278,52 +304,6 @@ vi.mock('maplibre-gl', () => {
     setWorkerUrl: vi.fn(),
   }
 })
-
-class FakeElement {
-  readonly children: FakeElement[] = []
-  readonly dataset: Record<string, string> = {}
-  readonly attributes = new Map<string, string>()
-  readonly style = {
-    display: '',
-    opacity: '',
-    pointerEvents: '',
-    setProperty: vi.fn(),
-  }
-  readonly classes = new Set<string>()
-  readonly classList = {
-    add: vi.fn((name: string) => this.classes.add(name)),
-    remove: vi.fn((name: string) => this.classes.delete(name)),
-    toggle: vi.fn((name: string, force: boolean) => {
-      if (force) this.classes.add(name)
-      else this.classes.delete(name)
-    }),
-  }
-  textContent = ''
-  type = ''
-  className = ''
-  disabled = false
-  tabIndex = 0
-
-  append(...children: FakeElement[]) {
-    this.children.push(...children)
-  }
-
-  replaceChildren(...children: FakeElement[]) {
-    this.children.splice(0, this.children.length, ...children)
-  }
-
-  addEventListener() {}
-
-  removeEventListener() {}
-
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, value)
-  }
-
-  removeAttribute(name: string) {
-    this.attributes.delete(name)
-  }
-}
 
 function createTransitData(routeId = 'A1', color = '#123456') {
   const network = createValidTransitNetwork()
@@ -346,7 +326,6 @@ function createTransitData(routeId = 'A1', color = '#123456') {
     network: index.network,
     geometry,
     index,
-    shuttleTiming: generateShuttleTimingData(index.network, geometry, '2026-09-22'),
   }
 }
 
@@ -408,7 +387,6 @@ function createTwoRouteTransitData() {
     network: index.network,
     geometry,
     index,
-    shuttleTiming: generateShuttleTimingData(index.network, geometry, '2026-09-22'),
   }
 }
 
@@ -459,7 +437,6 @@ function createJourneyStopTransitData() {
     network: index.network,
     geometry,
     index,
-    shuttleTiming: generateShuttleTimingData(index.network, geometry, '2026-09-22'),
   }
 }
 
@@ -540,7 +517,6 @@ function createBusPath(): Path {
 
 describe('MapSession', () => {
   it('updates, hides, shows, and removes the current-location marker without moving the camera', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -549,7 +525,7 @@ describe('MapSession', () => {
     await session.ready
     const map = fakeMapState.maps.at(-1) as {
       readonly addedMarkers: Array<{
-        readonly element: FakeElement
+        readonly element: HTMLElement
         readonly coordinate: unknown
         readonly remove: ReturnType<typeof vi.fn>
       }>
@@ -569,7 +545,7 @@ describe('MapSession', () => {
     session.setCurrentLocation(firstFix, true, true)
     const marker = map.addedMarkers.at(-1)
     expect(marker?.element.className).toBe('current-location-marker')
-    expect(marker?.element.attributes.get('aria-label')).toBe('Current location')
+    expect(marker?.element.getAttribute('aria-label')).toBe('Current location')
     expect(marker?.coordinate).toEqual([firstFix.longitude, firstFix.latitude])
 
     session.setCurrentLocation(secondFix, true, true)
@@ -590,18 +566,17 @@ describe('MapSession', () => {
       zoom: 17,
     }))
     expect(map.once).toHaveBeenCalledWith('moveend', expect.any(Function))
-    const currentLocationMarker = marker?.element as FakeElement
-    expect(currentLocationMarker.classes.has('current-location-marker-pulsing')).toBe(false)
+    const currentLocationMarker = marker?.element as HTMLElement
+    expect(currentLocationMarker.classList.contains('current-location-marker-pulsing')).toBe(false)
     map.fire('moveend')
-    expect(currentLocationMarker.classes.has('current-location-marker-pulsing')).toBe(true)
+    expect(currentLocationMarker.classList.contains('current-location-marker-pulsing')).toBe(true)
 
     session.dispose()
-    expect(currentLocationMarker.classes.has('current-location-marker-pulsing')).toBe(false)
+    expect(currentLocationMarker.classList.contains('current-location-marker-pulsing')).toBe(false)
     expect(marker?.remove).toHaveBeenCalledTimes(3)
   })
 
   it('suppresses only the origin circle while the visible dot marks it, and never the Path', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -611,7 +586,7 @@ describe('MapSession', () => {
 
     const map = fakeMapState.maps.at(-1) as {
       readonly addedMarkers: Array<{
-        readonly element: FakeElement
+        readonly element: HTMLElement
         readonly coordinate: unknown
         readonly remove: ReturnType<typeof vi.fn>
       }>
@@ -755,7 +730,6 @@ describe('MapSession', () => {
   })
 
   it('dismisses only a shuttle-stop popup through the stop-specific command', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const closeEndpointPopup = vi.fn()
     fakeMapState.popupCloseButton = { click: closeEndpointPopup }
     const session = createMapSession({
@@ -779,7 +753,6 @@ describe('MapSession', () => {
   })
 
   it('preserves a valid route presentation across transit reloads without refitting', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -787,9 +760,9 @@ describe('MapSession', () => {
     })
     const transitData = createTransitData()
     const map = fakeMapState.maps.at(-1) as {
-      addedMarkers: Array<{ element: FakeElement; getElement: () => FakeElement }>
       fitBounds: ReturnType<typeof vi.fn>
       paintProperties: Map<string, unknown>
+      featureStates: Map<string, Record<string, unknown>>
     }
 
     await session.ready
@@ -812,8 +785,7 @@ describe('MapSession', () => {
       ['get', 'color'],
       '#64748b',
     ])
-    const reloadedMarkers = map.addedMarkers.slice(-transitData.index.stops.length)
-    expect(reloadedMarkers.map((marker) => marker.element.classes.has('bus-stop-marker-selected')))
+    expect(transitData.index.stops.map(({ id }) => map.featureStates.get(id)?.selected))
       .toEqual([true, true])
 
     session.setRouteSelection({ route: null, overlappingRouteIds: new Set() })
@@ -822,17 +794,16 @@ describe('MapSession', () => {
     session.setViewportInsets({ top: 0, right: 0, bottom: 0, left: 0 })
     expect(map.fitBounds).toHaveBeenCalledTimes(2)
     expect(map.paintProperties.get('shuttle-route-lines:line-color')).toBe('#64748b')
-    expect(reloadedMarkers.every((marker) => (
-      !marker.element.classes.has('bus-stop-marker-selected') &&
-      !marker.element.classes.has('bus-stop-marker-dimmed')
-    ))).toBe(true)
+    expect(transitData.index.stops.every(({ id }) => {
+      const state = map.featureStates.get(id)
+      return state?.selected === false && state?.dimmed === false
+    })).toBe(true)
 
     session.dispose()
     vi.unstubAllGlobals()
   })
 
   it('renders and clears the selected Journey independently of transit layers', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -866,7 +837,6 @@ describe('MapSession', () => {
   })
 
   it('fits every option with overlay insets, keeps the camera on selection, and refits on command', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -915,7 +885,6 @@ describe('MapSession', () => {
   })
 
   it('hides planned Journey layers and endpoint markers outside Plan and restores them without replanning', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -959,7 +928,6 @@ describe('MapSession', () => {
   })
 
   it('forwards rendered Journey route clicks through the MapSession callback', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     vi.stubGlobal('Element', class {})
     const onJourneyOptionSelected = vi.fn()
     const onEmptyMapClick = vi.fn()
@@ -994,7 +962,6 @@ describe('MapSession', () => {
   })
 
   it('waits for initial overlay measurements before fitting a new result', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1023,7 +990,6 @@ describe('MapSession', () => {
   })
 
   it('limits Journey fit breathing room on short mobile viewports', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1052,7 +1018,6 @@ describe('MapSession', () => {
   })
 
   it('highlights only stops traversed by each bus leg with its Route color', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1060,21 +1025,18 @@ describe('MapSession', () => {
     })
     const transitData = createJourneyStopTransitData()
     const map = fakeMapState.maps.at(-1) as {
-      addedMarkers: Array<{ element: FakeElement }>
+      featureStates: Map<string, Record<string, unknown>>
+      paintProperties: Map<string, unknown>
     }
 
     await session.ready
     session.loadTransitData(transitData, { route: null, overlappingRouteIds: new Set() })
-    const stopMarkers = map.addedMarkers.slice(-transitData.index.stops.length)
-    const markerByStopId = new Map(
-      stopMarkers.map((marker) => [marker.element.dataset.stopId, marker.element]),
-    )
 
     setSingleJourney(session, createTransferJourney())
 
-    expect(Array.from(markerByStopId.entries()).map(([stopId, marker]) => [
-      stopId,
-      marker.classes.has('bus-stop-marker-selected'),
+    expect(transitData.index.stops.map(({ id }) => [
+      id,
+      map.featureStates.get(id)?.selected,
     ])).toEqual([
       ['STOP-A', true],
       ['STOP-B', true],
@@ -1082,60 +1044,57 @@ describe('MapSession', () => {
       ['STOP-MIDDLE', true],
       ['STOP-AFTER', false],
     ])
-    expect(markerByStopId.get('STOP-A')?.style.setProperty).toHaveBeenCalledWith(
-      '--bus-stop-journey-color',
-      'linear-gradient(#123456, #123456)',
-    )
-    expect(markerByStopId.get('STOP-A')?.attributes.get('aria-label')).toBe(
-      'Stop A bus stop on Journey Route A1',
-    )
-    expect(markerByStopId.get('STOP-MIDDLE')?.style.setProperty).toHaveBeenCalledWith(
-      '--bus-stop-journey-color',
-      'linear-gradient(#123456, #123456)',
-    )
-    expect(markerByStopId.get('STOP-C')?.style.setProperty).toHaveBeenCalledWith(
-      '--bus-stop-journey-color',
-      'linear-gradient(#654321, #654321)',
-    )
-    expect(markerByStopId.get('STOP-B')?.style.setProperty).toHaveBeenCalledWith(
-      '--bus-stop-journey-color',
-      'conic-gradient(#123456 0deg 180deg, #654321 180deg 360deg)',
-    )
-    expect(markerByStopId.get('STOP-B')?.attributes.get('aria-label')).toBe(
-      'Stop B bus stop on Journey Routes A1, B1',
-    )
-    expect(markerByStopId.get('STOP-AFTER')?.attributes.get('title')).toBeUndefined()
+    expect(map.featureStates.get('STOP-A')).toMatchObject({
+      journey: true,
+      hasJourneyColor: true,
+      journeyColor: '#123456',
+    })
+    expect(map.featureStates.get('STOP-MIDDLE')).toMatchObject({
+      journey: true,
+      journeyColor: '#123456',
+    })
+    expect(map.featureStates.get('STOP-C')).toMatchObject({
+      journey: true,
+      journeyColor: '#654321',
+    })
+    expect(map.featureStates.get('STOP-B')).toMatchObject({
+      journey: true,
+      journeyColor: '#123456',
+    })
+    expect(map.featureStates.get('STOP-B')?.hasJourneyColor).toBe(true)
+    expect(map.featureStates.get('STOP-AFTER')).toMatchObject({
+      journey: false,
+      disabled: true,
+      dimmed: true,
+      lowZoomVisible: true,
+    })
 
     setSingleJourney(session, createSingleRouteJourney())
 
-    expect(markerByStopId.get('STOP-A')?.classes.has('bus-stop-marker-selected')).toBe(false)
-    expect(markerByStopId.get('STOP-MIDDLE')?.classes.has('bus-stop-marker-selected')).toBe(false)
-    expect(markerByStopId.get('STOP-B')?.style.setProperty).toHaveBeenLastCalledWith(
-      '--bus-stop-journey-color',
-      'linear-gradient(#654321, #654321)',
-    )
-    expect(markerByStopId.get('STOP-B')?.attributes.get('aria-label')).toBe(
-      'Stop B bus stop on Journey Route B1',
-    )
+    expect(map.featureStates.get('STOP-A')).toMatchObject({ selected: false, journey: false, disabled: true })
+    expect(map.featureStates.get('STOP-MIDDLE')).toMatchObject({ selected: false, journey: false, disabled: true })
+    expect(map.featureStates.get('STOP-B')).toMatchObject({
+      selected: true,
+      journey: true,
+      hasJourneyColor: true,
+      journeyColor: '#654321',
+    })
 
     setSingleJourney(session, null)
 
-    expect(markerByStopId.get('STOP-B')?.classes.has('bus-stop-marker-selected')).toBe(false)
-    expect(markerByStopId.get('STOP-B')?.style.setProperty).toHaveBeenLastCalledWith(
-      '--bus-stop-journey-color',
-      '',
-    )
-    expect(markerByStopId.get('STOP-B')?.attributes.get('aria-label')).toBe(
-      'Stop B bus stop',
-    )
-    expect(markerByStopId.get('STOP-B')?.attributes.get('title')).toBeUndefined()
+    expect(map.featureStates.get('STOP-B')).toMatchObject({
+      selected: false,
+      journey: false,
+      hasJourneyColor: false,
+      journeyColor: '',
+    })
+    expect(map.featureStates.get('STOP-B')).toMatchObject({ dimmed: false, disabled: false })
 
     session.dispose()
     vi.unstubAllGlobals()
   })
 
   it('replaces route browsing with Journey legs and restores the prior route and stop interactions', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1146,13 +1105,8 @@ describe('MapSession', () => {
       layoutProperties: Map<string, unknown>
       paintProperties: Map<string, unknown>
       fitBounds: ReturnType<typeof vi.fn>
-      addedMarkers: Array<{
-        element: FakeElement
-        getPopup: () => {
-          show: () => void
-          isOpen: () => boolean
-        } | null
-      }>
+      featureStates: Map<string, Record<string, unknown>>
+      flyTo: ReturnType<typeof vi.fn>
     }
 
     await session.ready
@@ -1161,10 +1115,9 @@ describe('MapSession', () => {
       route: transitData.index.routeById.get('B1') ?? null,
       overlappingRouteIds: new Set(),
     })
-    const stopMarkers = map.addedMarkers.slice(-transitData.index.stops.length)
-    const stopCMarker = stopMarkers.find((marker) => marker.element.dataset.stopId === 'STOP-C')
-    const stopCPopup = stopCMarker?.getPopup()
-    stopCPopup?.show()
+    session.focusStop('STOP-C')
+    const stopCPopup = fakeMapState.popups.at(-1) as { open: boolean }
+    expect(stopCPopup.open).toBe(true)
 
     setSingleJourney(session, createBusPath())
     session.setViewportInsets({ top: 80, right: 12, bottom: 180, left: 12 })
@@ -1173,10 +1126,10 @@ describe('MapSession', () => {
     expect(map.layoutProperties.get('shuttle-route-lines:visibility')).toBe('none')
     expect(map.layoutProperties.get('shuttle-route-casing:visibility')).toBe('none')
     expect(map.layoutProperties.get('shuttle-route-directions:visibility')).toBe('none')
-    expect(stopMarkers.map((marker) => marker.element.disabled)).toEqual([false, false, true])
-    expect(stopCMarker?.element.tabIndex).toBe(-1)
-    expect(stopCPopup?.isOpen()).toBe(false)
-    expect(map.paintProperties.get('shuttle-stop-inactive-labels:text-color')).toBe('#64748b')
+    expect(transitData.index.stops.map(({ id }) => map.featureStates.get(id)?.disabled))
+      .toEqual([false, false, true])
+    expect(stopCPopup.open).toBe(false)
+    expect(map.featureStates.get('STOP-C')).toMatchObject({ dimmed: true, disabled: true })
 
     setSingleJourney(session, null)
 
@@ -1184,8 +1137,9 @@ describe('MapSession', () => {
     expect(map.paintProperties.get('shuttle-route-lines:line-color')).toEqual([
       'case', ['==', ['get', 'routeId'], 'B1'], ['get', 'color'], '#64748b',
     ])
-    expect(stopMarkers.map((marker) => marker.element.disabled)).toEqual([false, false, false])
-    expect(stopMarkers.map((marker) => marker.element.classes.has('bus-stop-marker-selected')))
+    expect(transitData.index.stops.map(({ id }) => map.featureStates.get(id)?.disabled))
+      .toEqual([false, false, false])
+    expect(transitData.index.stops.map(({ id }) => map.featureStates.get(id)?.selected))
       .toEqual([false, true, true])
 
     session.dispose()
@@ -1193,7 +1147,6 @@ describe('MapSession', () => {
   })
 
   it('restores route browsing when MapLibre rejects Journey layers', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const onMapError = vi.fn()
     const session = createMapSession({
       container: {} as HTMLElement,
@@ -1205,7 +1158,7 @@ describe('MapSession', () => {
       failingLayers: Set<string>
       layoutProperties: Map<string, unknown>
       paintProperties: Map<string, unknown>
-      addedMarkers: Array<{ element: FakeElement }>
+      featureStates: Map<string, Record<string, unknown>>
     }
 
     await session.ready
@@ -1214,7 +1167,6 @@ describe('MapSession', () => {
       route: transitData.index.routeById.get('B1') ?? null,
       overlappingRouteIds: new Set(),
     })
-    const stopMarkers = map.addedMarkers.slice(-transitData.index.stops.length)
     map.failingLayers.add('journey-selected-walking-lines')
 
     setSingleJourney(session, createBusPath())
@@ -1224,8 +1176,9 @@ describe('MapSession', () => {
     expect(map.paintProperties.get('shuttle-route-lines:line-color')).toEqual([
       'case', ['==', ['get', 'routeId'], 'B1'], ['get', 'color'], '#64748b',
     ])
-    expect(stopMarkers.map((marker) => marker.element.disabled)).toEqual([false, false, false])
-    expect(stopMarkers.map((marker) => marker.element.classes.has('bus-stop-marker-selected')))
+    expect(transitData.index.stops.map(({ id }) => map.featureStates.get(id)?.disabled))
+      .toEqual([false, false, false])
+    expect(transitData.index.stops.map(({ id }) => map.featureStates.get(id)?.selected))
       .toEqual([false, true, true])
 
     session.dispose()
@@ -1233,7 +1186,6 @@ describe('MapSession', () => {
   })
 
   it('replaces pending route framing when the selected route is missing from reloaded data', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1249,7 +1201,7 @@ describe('MapSession', () => {
     const map = fakeMapState.maps.at(-1) as {
       fitBounds: ReturnType<typeof vi.fn>
       paintProperties: Map<string, unknown>
-      addedMarkers: Array<{ element: FakeElement }>
+      featureStates: Map<string, Record<string, unknown>>
     }
 
     await session.ready
@@ -1266,18 +1218,16 @@ describe('MapSession', () => {
     )
 
     expect(map.paintProperties.get('shuttle-route-lines:line-color')).toBe('#64748b')
-    const reloadedMarkers = map.addedMarkers.slice(-replacementData.index.stops.length)
-    expect(reloadedMarkers.every((marker) => !marker.element.classes.has('bus-stop-marker-selected')))
-      .toBe(true)
-    expect(reloadedMarkers.every((marker) => !marker.element.classes.has('bus-stop-marker-dimmed')))
-      .toBe(true)
+    expect(replacementData.index.stops.every(({ id }) => {
+      const state = map.featureStates.get(id)
+      return state?.selected === false && state?.dimmed === false
+    })).toBe(true)
 
     session.dispose()
     vi.unstubAllGlobals()
   })
 
   it('fits the replacement route when the selected route changes during reload', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1306,7 +1256,6 @@ describe('MapSession', () => {
   })
 
   it('queues the latest venue fit and cancels pending framing on clear or dispose', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1365,7 +1314,6 @@ describe('MapSession', () => {
   })
 
   it('refits the selected venue immediately with the current insets, then leaves later inset reports alone', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1406,7 +1354,6 @@ describe('MapSession', () => {
   })
 
   it('marks every part of a selected building and fits the camera to all of them once insets are known', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1442,7 +1389,6 @@ describe('MapSession', () => {
   })
 
   it('uses measured insets for route, endpoint, zoom, and reset camera actions', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1454,6 +1400,7 @@ describe('MapSession', () => {
       flyTo: ReturnType<typeof vi.fn>
       zoomIn: ReturnType<typeof vi.fn>
       zoomOut: ReturnType<typeof vi.fn>
+      resetNorth: ReturnType<typeof vi.fn>
     }
     const insets = { top: 88, right: 12, bottom: 196, left: 12 }
 
@@ -1497,15 +1444,16 @@ describe('MapSession', () => {
     }))
     session.zoomIn()
     session.zoomOut()
+    session.resetNorth()
     expect(map.zoomIn).toHaveBeenCalledWith({ duration: 200 })
     expect(map.zoomOut).toHaveBeenCalledWith({ duration: 200 })
+    expect(map.resetNorth).toHaveBeenCalledOnce()
 
     session.dispose()
     vi.unstubAllGlobals()
   })
 
   it('fits a route after focusing a venue beneath mobile sheets', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1546,7 +1494,6 @@ describe('MapSession', () => {
   })
 
   it('focuses a validated route stop above the sheet and opens its popup', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1577,7 +1524,6 @@ describe('MapSession', () => {
   })
 
   it('focuses a Stops pin in the exposed map without opening a popup', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1585,8 +1531,9 @@ describe('MapSession', () => {
     })
     const map = fakeMapState.maps.at(-1) as {
       flyTo: ReturnType<typeof vi.fn>
+      featureStates: Map<string, Record<string, unknown>>
       addedMarkers: Array<{
-        getElement(): FakeElement
+        getElement(): HTMLElement
         coordinate: unknown
         options: { color?: string; offset?: number[] }
         remove: ReturnType<typeof vi.fn>
@@ -1607,11 +1554,15 @@ describe('MapSession', () => {
       offset: [0, -200],
     }))
     expect(fakeMapState.popups.some((popup) => (popup as { open: boolean }).open)).toBe(false)
-    const marker = map.addedMarkers.find((candidate) => candidate.getElement().dataset.stopId === 'STOP-A')
+    expect(map.featureStates.get('STOP-A')).toMatchObject({
+      selected: true,
+      hasSelectedColor: true,
+      selectedColor: '#123456',
+      lowZoomVisible: true,
+    })
     const pin = map.addedMarkers.find((candidate) => (
-      candidate.getElement().attributes.get('aria-hidden') === 'true'
+      candidate.getElement().getAttribute('aria-hidden') === 'true'
     ))
-    expect(marker?.getElement().className).toBe('bus-stop-marker')
     expect(pin?.options).toEqual(expect.objectContaining({ color: '#64748b' }))
     expect(pin?.options.offset).toBeUndefined()
     expect(pin?.coordinate).toEqual([103, 1])
@@ -1621,17 +1572,17 @@ describe('MapSession', () => {
     expect(map.flyTo).toHaveBeenCalledTimes(2)
     session.setStopsPinVisible(false)
     expect(pin?.remove).toHaveBeenCalled()
-    expect(marker?.getElement().className).toBe('bus-stop-marker')
+    expect(map.featureStates.get('STOP-A')).toMatchObject({ selected: true, lowZoomVisible: true })
     session.setStopsPinVisible(true)
     expect(map.addedMarkers.at(-1)).toBe(pin)
     expect(map.flyTo).toHaveBeenCalledTimes(2)
 
     session.loadTransitData(transitData, createRouteSelection(transitData))
-    const reloadedMarker = map.addedMarkers.findLast((candidate) => (
-      candidate.getElement().dataset.stopId === 'STOP-A'
-    ))
-    expect(reloadedMarker?.getElement().className).toBe('bus-stop-marker')
-    expect(map.addedMarkers.at(-1)?.getElement().attributes.get('aria-hidden')).toBe('true')
+    expect(map.addedMarkers.at(-1)?.getElement().getAttribute('aria-hidden')).toBe('true')
+    expect(map.featureStates.get('STOP-A')).toMatchObject({
+      selected: true,
+      lowZoomVisible: true,
+    })
 
     session.focusStopInStopsTab('unknown')
     expect(map.flyTo).toHaveBeenCalledTimes(2)
@@ -1646,7 +1597,6 @@ describe('MapSession', () => {
   })
 
   it('clears a mobile route highlight without fitting all routes', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1666,7 +1616,6 @@ describe('MapSession', () => {
   })
 
   it('replaces endpoint markers from the current immutable transit index and clears them', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1707,7 +1656,6 @@ describe('MapSession', () => {
       network: secondIndex.network,
       geometry: firstTransitData.geometry,
       index: secondIndex,
-      shuttleTiming: firstTransitData.shuttleTiming,
     }, {
       route: null,
       overlappingRouteIds: new Set(),
@@ -1728,7 +1676,6 @@ describe('MapSession', () => {
   })
 
   it('moves and clears the temporary Personal Waypoint marker', () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const onDrag = vi.fn()
     const session = createMapSession({
       container: {} as HTMLElement,
@@ -1738,7 +1685,7 @@ describe('MapSession', () => {
     const map = fakeMapState.maps.at(-1) as {
       addedMarkers: Array<{
         options: { anchor?: string }
-        element: FakeElement
+        element: HTMLElement
         coordinate: unknown
         draggable: boolean
         setLngLat(coordinate: unknown): void
@@ -1756,7 +1703,7 @@ describe('MapSession', () => {
     const placementElement = marker.element
     expect(placementElement.className).toBe('map-pin')
     expect(placementElement.dataset.variant).toBe('placement')
-    expect(placementElement.attributes.get('aria-hidden')).toBe('true')
+    expect(placementElement.getAttribute('aria-hidden')).toBe('true')
     marker.setLngLat([103.79, 1.3])
     marker.fire('dragend')
     // Dragging reports the marker's own geographic coordinate, so the pin tip and value agree.
@@ -1773,10 +1720,6 @@ describe('MapSession', () => {
   })
 
   it('adds saved waypoint markers and removes them when the collection changes', () => {
-    vi.stubGlobal('document', {
-      createElement: () => new FakeElement(),
-      createElementNS: () => new FakeElement(),
-    })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1784,7 +1727,7 @@ describe('MapSession', () => {
     })
     const map = fakeMapState.maps.at(-1) as { addedMarkers: Array<{
       coordinate: unknown
-      element: FakeElement
+      element: HTMLElement
       remove: ReturnType<typeof vi.fn>
     }> }
     const waypoint: PersonalWaypoint = {
@@ -1802,7 +1745,7 @@ describe('MapSession', () => {
     session.setPersonalWaypoints([waypoint], true, onSelect)
     const marker = map.addedMarkers.at(-1)!
     expect(marker.coordinate).toEqual([103.78, 1.29])
-    expect(marker.element.attributes.get('aria-label'))
+    expect(marker.element.getAttribute('aria-label'))
       .toBe('Open Quiet bench, Rest spot details. General icon, Blue marker.')
 
     session.setPersonalWaypoints([], true, onSelect)
@@ -1812,10 +1755,6 @@ describe('MapSession', () => {
   })
 
   it('centers a visible saved Personal Waypoint without duplicating its marker', () => {
-    vi.stubGlobal('document', {
-      createElement: () => new FakeElement(),
-      createElementNS: () => new FakeElement(),
-    })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1856,10 +1795,6 @@ describe('MapSession', () => {
   })
 
   it('shows a hidden saved Personal Waypoint marker while focusing it', () => {
-    vi.stubGlobal('document', {
-      createElement: () => new FakeElement(),
-      createElementNS: () => new FakeElement(),
-    })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1867,7 +1802,7 @@ describe('MapSession', () => {
     })
     const map = fakeMapState.maps.at(-1) as { addedMarkers: Array<{
       coordinate: unknown
-      element: FakeElement
+      element: HTMLElement
       remove: ReturnType<typeof vi.fn>
     }> }
     const waypoint: PersonalWaypoint = {
@@ -1886,7 +1821,7 @@ describe('MapSession', () => {
 
     const focusedMarker = map.addedMarkers.at(-1)!
     expect(focusedMarker.coordinate).toEqual([103.78, 1.29])
-    expect(focusedMarker.element.attributes.get('aria-label'))
+    expect(focusedMarker.element.getAttribute('aria-label'))
       .toBe('Open Quiet bench, Rest spot details. General icon, Blue marker.')
 
     session.setPersonalWaypoints([], true, vi.fn())
@@ -1896,10 +1831,6 @@ describe('MapSession', () => {
   })
 
   it('centers a saved Personal Waypoint in the area a caller-provided occlusion leaves visible', () => {
-    vi.stubGlobal('document', {
-      createElement: () => new FakeElement(),
-      createElementNS: () => new FakeElement(),
-    })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1931,10 +1862,6 @@ describe('MapSession', () => {
   })
 
   it('captures the exact camera and restores centre, zoom, bearing and pitch', () => {
-    vi.stubGlobal('document', {
-      createElement: () => new FakeElement(),
-      createElementNS: () => new FakeElement(),
-    })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1977,10 +1904,6 @@ describe('MapSession', () => {
   })
 
   it('stops camera captures and restores after disposal', () => {
-    vi.stubGlobal('document', {
-      createElement: () => new FakeElement(),
-      createElementNS: () => new FakeElement(),
-    })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -1997,7 +1920,6 @@ describe('MapSession', () => {
   })
 
   it('replaces transit installations and makes disposal idempotent', async () => {
-    vi.stubGlobal('document', { createElement: () => new FakeElement(), createElementNS: () => new FakeElement() })
     const session = createMapSession({
       container: {} as HTMLElement,
       onMapError: vi.fn(),
@@ -2033,16 +1955,15 @@ describe('MapSession', () => {
 
     session.dispose()
     session.dispose()
-    expect(map.removedLayers).toHaveLength(12)
+    expect(map.removedLayers).toHaveLength(18)
     expect(map.removedSources).toHaveLength(4)
-    expect(map.addedMarkers).toHaveLength((transitData.index.stops.length + 1) * 2)
     expect(map.addedMarkers.every((marker) => marker.remove.mock.calls.length === 1)).toBe(true)
-    expect(fakeMapState.popups).toHaveLength((transitData.index.stops.length + 1) * 2)
+    expect(fakeMapState.popups).toHaveLength(2)
     expect(fakeMapState.popups.every((popup) => (
       (popup as { remove: ReturnType<typeof vi.fn> }).remove.mock.calls.length === 1
     ))).toBe(true)
     expect(map.off).toHaveBeenCalled()
-    expect(map.removeControl).toHaveBeenCalledTimes(2)
+    expect(map.removeControl).toHaveBeenCalledTimes(1)
     expect(map.remove).toHaveBeenCalledOnce()
 
     const markerCount = map.addedMarkers.length
@@ -2060,6 +1981,44 @@ describe('MapSession', () => {
       overlappingRouteIds: new Set(),
     })
 
+    vi.unstubAllGlobals()
+  })
+
+  it('defers route layers until geometry arrives on demand', async () => {
+    const session = createMapSession({
+      container: {} as HTMLElement,
+      onMapError: vi.fn(),
+      onEmptyMapClick: vi.fn(),
+    })
+    const transitData = createTransitData()
+    const lazyTransitData = { ...transitData, geometry: null }
+    const selection = createRouteSelection(transitData)
+    const map = fakeMapState.maps.at(-1) as {
+      readonly sources: Set<string>
+      readonly layers: Set<string>
+      readonly sourceData: Map<string, { readonly data: unknown }>
+      readonly fitBounds: ReturnType<typeof vi.fn>
+    }
+    await session.ready
+
+    session.loadTransitData(lazyTransitData, { route: null, overlappingRouteIds: new Set() })
+    session.setRouteSelection(selection)
+
+    expect(map.sources.has('shuttle-route-geometry')).toBe(false)
+    expect(map.layers.has('shuttle-route-lines')).toBe(false)
+    expect(map.layers.has('shuttle-stop-circles')).toBe(true)
+    expect(map.fitBounds).not.toHaveBeenCalled()
+
+    session.setTransitGeometry(transitData.geometry)
+
+    expect(map.sources.has('shuttle-route-geometry')).toBe(true)
+    expect(map.sourceData.get('shuttle-route-geometry')?.data).toBe(transitData.geometry)
+    expect(map.layers.has('shuttle-route-casing')).toBe(true)
+    expect(map.layers.has('shuttle-route-lines')).toBe(true)
+    expect(map.layers.has('shuttle-route-directions')).toBe(true)
+    expect(map.fitBounds).toHaveBeenCalledOnce()
+
+    session.dispose()
     vi.unstubAllGlobals()
   })
 })

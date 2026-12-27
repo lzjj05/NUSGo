@@ -26,22 +26,44 @@ function renderPlacement(overrides: Partial<Parameters<typeof PersonalWaypointPl
 }
 
 describe('PersonalWaypointPlacement', () => {
-  it('shows only one extra control, Edit, until coordinate entry is opened', async () => {
+  it('shows the header actions and Edit control until coordinate entry is opened', async () => {
     const user = userEvent.setup()
-    const { props } = renderPlacement()
+    const { props, container } = renderPlacement()
 
-    expect(screen.getByRole('heading', { name: 'Adjust waypoint location' })).toBeTruthy()
-    expect(screen.getByText('1.293300° N · 103.784400° E')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Adjust location' })).toBeTruthy()
+    expect(container.querySelector('.personal-waypoint-selected-location-coordinate')?.textContent)
+      .toBe('1.293300° N · 103.784400° E')
+    expect(container.querySelector('.personal-waypoint-coordinate-value--latitude')?.textContent).toBe('1.293300°')
+    expect(container.querySelector('.personal-waypoint-coordinate-value--longitude')?.textContent).toBe('103.784400°')
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Edit', 'Use map centre', 'Cancel', 'Done',
+      '', '', '', 'Use map centre',
     ])
+    expect(screen.getByRole('button', { name: 'Edit coordinates' }).getAttribute('title')).toBe('Edit coordinates')
+    expect(screen.getByRole('button', { name: 'Use map centre' }).getAttribute('title')).toBe('Map is moving')
+    expect(screen.getByRole('button', { name: 'Use map centre' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByText('Tap the map')).toBeNull()
+    expect(screen.queryByText('Selected location')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('spinbutton')).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Done adjusting location' }))
     expect(props.onContinue).toHaveBeenCalledOnce()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(props.onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('orders the header actions before the coordinate field and source buttons', async () => {
+    const user = userEvent.setup()
+    renderPlacement({ onUseMapCentre: vi.fn() })
+
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Done adjusting location' }))
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit coordinates' }))
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Use map centre' }))
   })
 
   it('applies a pasted coordinate on Enter and returns focus to Edit', async () => {
@@ -79,6 +101,7 @@ describe('PersonalWaypointPlacement', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit coordinates' }))
     const input = screen.getByRole('textbox', { name: 'Selected location' })
+    expect(input.closest('.personal-waypoint-placement')?.getAttribute('data-raised')).toBe('true')
     expect(document.activeElement).not.toBe(input)
 
     await user.click(input)
@@ -88,7 +111,7 @@ describe('PersonalWaypointPlacement', () => {
   it('shows current-location placement only when requested and explains when unavailable', async () => {
     const onUseCurrentLocation = vi.fn()
     const { rerender } = renderPlacement({ showCurrentLocationAction: true })
-    const unavailableButton = screen.getByRole('button', { name: 'Use my location' })
+    const unavailableButton = screen.getByRole('button', { name: 'Use current location' })
     expect(unavailableButton.getAttribute('aria-disabled')).toBe('true')
     expect(unavailableButton.getAttribute('aria-describedby')).toBeTruthy()
 
@@ -100,7 +123,7 @@ describe('PersonalWaypointPlacement', () => {
       onContinue={vi.fn()}
       onCancel={vi.fn()}
     />)
-    const availableButton = screen.getByRole('button', { name: 'Use my location' })
+    const availableButton = screen.getByRole('button', { name: 'Use current location' })
     expect(availableButton.getAttribute('aria-disabled')).toBeNull()
 
     const user = userEvent.setup()
@@ -137,7 +160,8 @@ describe('PersonalWaypointPlacement', () => {
     window.removeEventListener('keydown', onWindowKeyDown)
 
     expect(screen.queryByRole('textbox')).toBeNull()
-    expect(screen.getByText('1.293300° N · 103.784400° E')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Adjust waypoint location' }).textContent)
+      .toContain('1.293300° N · 103.784400° E')
     expect(props.onApplyCoordinate).not.toHaveBeenCalled()
     expect(onWindowKeyDown).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit coordinates' }))
@@ -159,7 +183,7 @@ describe('PersonalWaypointPlacement', () => {
     const input = screen.getByRole('textbox')
     await user.clear(input)
     await user.type(input, '1.30 103.78')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Done adjusting location' }))
 
     expect(props.onApplyCoordinate).toHaveBeenCalledWith({ latitude: 1.3, longitude: 103.78 })
     expect(props.onContinue).toHaveBeenCalledOnce()
@@ -173,7 +197,7 @@ describe('PersonalWaypointPlacement', () => {
     const input = screen.getByRole('textbox')
     await user.clear(input)
     await user.type(input, 'nonsense')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Done adjusting location' }))
 
     expect(screen.getByRole('alert')).toBeTruthy()
     expect(props.onApplyCoordinate).not.toHaveBeenCalled()
@@ -185,7 +209,7 @@ describe('PersonalWaypointPlacement', () => {
     const { props } = renderPlacement()
 
     await user.click(screen.getByRole('button', { name: 'Edit coordinates' }))
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Done adjusting location' }))
 
     expect(props.onApplyCoordinate).not.toHaveBeenCalled()
     expect(props.onContinue).toHaveBeenCalledOnce()

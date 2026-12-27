@@ -1,8 +1,16 @@
-import type { ButtonHTMLAttributes, KeyboardEventHandler, MouseEventHandler, PointerEventHandler, ReactNode, Ref } from 'react'
+import type {
+  ButtonHTMLAttributes,
+  KeyboardEventHandler,
+  MouseEventHandler,
+  PointerEventHandler,
+  ReactNode,
+  Ref,
+} from 'react'
 import { joinClassNames } from './class-names'
 
 export type ControlSize = 'sm' | 'lg'
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+/** `quiet` is neutral chrome: transparent at rest, neutral text and icon colour and a neutral hover surface. */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet'
 /** `plain` is icon-only: no box at rest, hover or when pressed, for toggles such as a favourite star. */
 export type IconButtonVariant = ButtonVariant | 'plain'
 
@@ -31,6 +39,8 @@ interface ButtonOptions extends NativeButtonProps {
   readonly disabled?: boolean
   readonly pressed?: boolean
   readonly ariaLabel?: string
+  /** Announces an unavailable action while keeping the control focusable and readable. */
+  readonly ariaDisabled?: boolean
   /** Hover text for controls whose icon needs a tooltip. */
   readonly title?: string
   /** Announces that the control opens or closes the element named by `controls`. */
@@ -44,8 +54,6 @@ interface ButtonOptions extends NativeButtonProps {
   /** Layout only, such as alignment or flex sizing; the look comes from the props and tokens. */
   readonly className?: string
   readonly ref?: Ref<HTMLButtonElement>
-  /** `submit` lets the button send its surrounding form; defaults to `button`. */
-  readonly type?: 'button' | 'submit'
 }
 
 type ButtonProps = ButtonOptions
@@ -74,20 +82,14 @@ interface IconButtonProps {
   /** Announces that the action is in progress. */
   readonly busy?: boolean
   readonly onKeyDown?: KeyboardEventHandler<HTMLButtonElement>
-  /** Press lifecycle for gestures the browser cannot report through `:active`. */
   readonly onPointerDown?: PointerEventHandler<HTMLButtonElement>
+  readonly onPointerMove?: PointerEventHandler<HTMLButtonElement>
   readonly onPointerUp?: PointerEventHandler<HTMLButtonElement>
   readonly onPointerCancel?: PointerEventHandler<HTMLButtonElement>
+  readonly onLostPointerCapture?: PointerEventHandler<HTMLButtonElement>
   readonly ariaDescribedBy?: string
+  readonly ariaDisabled?: boolean
   readonly ariaKeyShortcuts?: string
-  readonly dataKeyboardReordering?: boolean
-  /**
-   * Marks the control as excluded from an enclosing swipe-dismissable sheet's gesture, for a
-   * control that starts its own drag. Base UI reads this attribute by name.
-   */
-  readonly dataBaseUiSwipeIgnore?: boolean
-  /** Raised while the control is held down, for gestures the browser's own `:active` cannot see. */
-  readonly pressedDown?: boolean
   /** Layout only, such as alignment or flex sizing; the look comes from the props and tokens. */
   readonly className?: string
   readonly ref?: Ref<HTMLButtonElement>
@@ -105,6 +107,7 @@ export function Button({
   disabled,
   pressed,
   ariaLabel,
+  ariaDisabled,
   title,
   expanded,
   controls,
@@ -125,10 +128,10 @@ export function Button({
       data-variant={variant}
       data-size={size}
       data-content-layout={children == null ? 'label' : 'custom'}
-      data-hover-treatment="custom"
       disabled={disabled}
       aria-pressed={pressed}
       aria-label={ariaLabel}
+      aria-disabled={ariaDisabled}
       title={title}
       aria-expanded={expanded}
       aria-controls={controls}
@@ -160,14 +163,14 @@ export function IconButton({
   controls,
   busy,
   onKeyDown,
-  ariaDescribedBy,
-  ariaKeyShortcuts,
-  dataKeyboardReordering,
-  dataBaseUiSwipeIgnore,
-  pressedDown,
   onPointerDown,
+  onPointerMove,
   onPointerUp,
   onPointerCancel,
+  onLostPointerCapture,
+  ariaDescribedBy,
+  ariaDisabled,
+  ariaKeyShortcuts,
   className,
   ref,
 }: IconButtonProps) {
@@ -178,7 +181,6 @@ export function IconButton({
       type="button"
       data-variant={variant}
       data-size={size}
-      data-hover-treatment="custom"
       disabled={disabled}
       aria-pressed={pressed}
       aria-label={label}
@@ -187,15 +189,15 @@ export function IconButton({
       aria-controls={controls}
       aria-busy={busy}
       aria-describedby={ariaDescribedBy}
+      aria-disabled={ariaDisabled}
       aria-keyshortcuts={ariaKeyShortcuts}
-      data-keyboard-reordering={dataKeyboardReordering ? 'true' : undefined}
-      data-base-ui-swipe-ignore={dataBaseUiSwipeIgnore ? '' : undefined}
-      data-pressed-down={pressedDown ? 'true' : undefined}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
       onClick={onClick}
       onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onLostPointerCapture}
     >
       {icon}
     </button>

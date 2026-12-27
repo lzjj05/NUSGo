@@ -1,0 +1,158 @@
+/* Shared surface recipes for Explore, Stops, Plan and More. See frontend/DESIGN.md. */
+
+/* Card: card surface, 1px card border and the 22px card radius. Outer padding stays with the
+   feature so compact cards keep their row-owned spacing and existing height. */
+.recipe-card {
+  box-sizing: border-box;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+/* List row: 12px vertical and 8px horizontal padding, 36px minimum height.
+   Composed after the card rule so a card row keeps the row's inline padding. */
+.recipe-list-row {
+  box-sizing: border-box;
+  min-height: var(--control-height-sm);
+  padding: var(--space-3) var(--space-2);
+}
+
+/* A row inside a card stays borderless with square corners. */
+.recipe-list-row--grouped {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Section heading: 16px, weight 600. Panel titles stay above it. */
+.recipe-section-heading {
+  margin: 0;
+  color: var(--text-primary);
+  font: 600 var(--font-size-lg)/1.3 var(--sans);
+}
+
+.recipe-section-heading svg {
+  color: var(--accent);
+}
+
+/* Chip row: 8px gap between chips. Layout (scroll or wrap) stays with the feature. */
+.recipe-chip-row {
+  gap: var(--space-2);
+}
+
+/* Status row: 12px status text that can sit beside a status dot. */
+.recipe-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font: var(--font-size-xs)/1.4 var(--sans);
+}
+
+/* Error banner: one full-width red alert with a warning icon for feature error states. */
+.recipe-error-banner {
+  display: flex;
+  min-width: 0;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--status-error) 35%, transparent);
+  border-radius: var(--radius-control);
+  color: var(--status-error-strong);
+  background: var(--status-error-surface);
+  font: 600 var(--font-size-sm)/1.3 var(--sans);
+}
+
+.recipe-error-banner > svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
+
+/* Detail body: actions and notes sit straight on the panel, below its header. */
+.recipe-detail-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Detail actions: two equal-width pill columns in a wrapping grid; a lone action fills the row. */
+.recipe-detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.recipe-detail-actions > .button,
+.recipe-detail-actions > .recipe-detail-action {
+  min-width: 0;
+}
+
+.recipe-detail-actions .recipe-detail-action-slot {
+  min-width: 0;
+}
+
+.recipe-detail-actions > :only-child {
+  grid-column: 1 / -1;
+}
+
+.recipe-detail-actions .button,
+.recipe-detail-actions .recipe-detail-action {
+  min-height: var(--control-height-lg);
+  border-radius: var(--radius-pill);
+}
+
+/* Detail action tones stay scoped to the detail body; other secondary controls stay neutral. */
+.recipe-detail-actions .button[data-variant='primary'] {
+  border-color: var(--detail-primary-bg);
+  color: var(--detail-primary-fg);
+  background: var(--detail-primary-bg);
+}
+
+.recipe-detail-actions .button[data-variant='primary'] svg {
+  color: inherit;
+}
+
+.recipe-detail-actions .navigate-button svg {
+  fill: currentColor;
+}
+
+.recipe-detail-actions .button[data-variant='secondary'],
+.recipe-detail-actions .recipe-detail-action,
+.recipe-detail-actions .venue-building-picker .select-trigger {
+  border-color: var(--detail-secondary-border);
+  color: var(--detail-secondary-fg);
+  background: var(--detail-secondary-bg);
+}
+
+.recipe-detail-actions .button[data-variant='secondary'] svg,
+.recipe-detail-actions .recipe-detail-action svg {
+  color: var(--accent);
+}
+
+.recipe-detail-actions .button[data-variant='secondary']:disabled svg,
+.recipe-detail-actions .recipe-detail-action[aria-disabled='true'] svg {
+  color: inherit;
+}
+
+.recipe-detail-actions .button:disabled {
+  border-color: var(--detail-secondary-border);
+  color: var(--text-muted);
+  background: var(--detail-secondary-bg);
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .recipe-detail-actions .button[data-variant='primary']:not(:disabled):not([aria-pressed='true']):not([aria-expanded='true']):hover {
+    border-color: var(--detail-primary-hover);
+    background-color: var(--detail-primary-hover);
+  }
+
+  .recipe-detail-actions .button[data-variant='secondary']:not(:disabled):not([aria-pressed='true']):not([aria-expanded='true']):hover,
+  .recipe-detail-actions .recipe-detail-action:not([aria-disabled='true']):hover,
+  .recipe-detail-actions .venue-building-picker .select-trigger:hover {
+    background-color: var(--detail-secondary-hover);
+  }
+}

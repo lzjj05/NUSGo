@@ -22,7 +22,8 @@ What data the app ships with and how the map is built. For a one-page summary se
 ## Bus network
 
 - `frontend/public/data/shuttle-network.json` has 8 internal routes, 33 stops, service associations and ordered stop IDs. Route geometry is bundled road-following GeoJSON.
-- The transit loader returns one immutable canonical network through `index.network`. Network and geometry fetches start in parallel and are validated deterministically, and references are validated before any marker renders.
+- Startup loads and validates only `shuttle-network.json`. The larger `shuttle-routes.geojson` geometry is fetched and validated as soon as Explore → Bus routes, a selected route or visible live buses need it; when that load fails, route presentation stays closed and no route line or route selection renders. Otherwise it preloads two seconds after the network loads, so the map shows its route lines on every tab. A failed preload is silent, and the next request that needs the geometry tries again.
+- The transit loader returns one immutable canonical network through `index.network`. Validation is deterministic, and references are validated before any marker renders.
 - `frontend/public/data/bus-routes.json` is the original route-name source. The app now uses the normalised network model.
 - A checked-in verification manifest ties the network and geometry together. CI checks that they stay in sync.
 - Timing estimates are generated at build time. See [shuttle timing](shuttle-timing.md).
@@ -37,8 +38,9 @@ What data the app ships with and how the map is built. For a one-page summary se
 ## Basemap and markers
 
 - The basemap is the OpenFreeMap Liberty style on OpenStreetMap data. Bus POI labels are hidden and low-priority local POIs are reduced, while rail, airport and major campus context stay visible. Map source attribution appears for five seconds at startup, then disappears; Settings → About → Data sources → Basemap keeps the source links.
-- The map reports tile errors and has the standard MapLibre navigation controls.
-- Bus stops are neutral transit-ring markers with collision-aware short-name labels from zoom 14. Stops and labels outside the selected route fade to 20% from zoom 14, and open stops stay visible below that zoom.
+- The map reports tile errors and uses the custom Map navigation controls (Zoom in, Zoom out, Reset north).
+- The MapLibre canvas is a focusable region labelled **Campus map**, described by visually hidden text that names the panel equivalents for map capabilities. Stop markers render as map layers and add no DOM tab stops.
+- Bus stops are neutral transit-ring markers with collision-aware short-name labels from zoom 14. Every stop has a light centre and a coloured ring: neutral by default, the theme accent with a soft glow for nearby stops, and the route colour on the selected route or a planned Journey. Stops on the selected route also have a thin white outline. The legend swatches use the same light centre and coloured ring. Stops and labels outside the selected route fade to 20% from zoom 14, and open stops stay visible below that zoom.
 - Route lines are neutral and subdued when all routes show. Official route colours are used for the selected route only.
 - Venue markers are neutral pins.
 - Community Waypoint markers use a diamond badge with a category token, separate from Personal Waypoint pins. Their accessible labels identify the place and category; category filters update the marker set.

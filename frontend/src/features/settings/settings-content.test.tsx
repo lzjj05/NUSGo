@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ComponentProps } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PushNotificationService } from '../../domain/push/push-notifications'
 import { SettingsContent } from './settings-content'
 import type { SettingsSectionId } from './settings-section'
@@ -36,8 +36,10 @@ function SettingsHarness(props: Partial<SettingsContentBaseProps>) {
         onThemePreferenceChange={() => undefined}
         minuteFormat="prime"
         onMinuteFormatChange={() => undefined}
+        reminderLeadTime={120}
+        onReminderLeadTimeChange={() => undefined}
         favoriteStops={[]}
-        onMoveFavorite={() => undefined}
+        onReorderFavorite={() => true}
         onRemoveFavorite={() => undefined}
         onClearFavorites={() => undefined}
         transitMetadata={null}
@@ -79,6 +81,20 @@ describe('Settings navigation', () => {
     await user.click(screen.getByRole('button', { name: 'About' }))
     expect(screen.getByRole('region', { name: 'About' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Send feedback' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'NUSGo on GitHub' }).getAttribute('href'))
+      .toBe('https://github.com/lzjj05/NUSGo')
+  })
+
+  it('finds About by its repository and source-code terms', async () => {
+    const user = userEvent.setup()
+    render(<SettingsHarness />)
+
+    const search = screen.getByRole('combobox', { name: 'Search settings' })
+    for (const query of ['github', 'repo', 'source code']) {
+      await user.clear(search)
+      await user.type(search, query)
+      expect(screen.getByRole('option', { name: /About/ })).toBeTruthy()
+    }
   })
 
   it('opens the notifications section from the category list and from search', async () => {
@@ -93,6 +109,21 @@ describe('Settings navigation', () => {
     expect(screen.getByRole('option', { name: /Notifications/ })).toBeTruthy()
     await user.keyboard('{ArrowDown}{Enter}')
     expect(screen.getByRole('region', { name: 'Notifications' })).toBeTruthy()
+  })
+
+  it('keeps the reminder lead time in Notifications instead of on each stop', async () => {
+    const user = userEvent.setup()
+    const onReminderLeadTimeChange = vi.fn()
+    render(<SettingsHarness onReminderLeadTimeChange={onReminderLeadTimeChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }))
+    const leadTime = screen.getByRole('group', { name: 'Remind before' })
+    expect(leadTime.querySelectorAll('button')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: '2 minutes before arrival' }).getAttribute('aria-pressed'))
+      .toBe('true')
+    await user.click(screen.getByRole('button', { name: '3 minutes before arrival' }))
+
+    expect(onReminderLeadTimeChange).toHaveBeenCalledWith(180)
   })
 
   it('clears a search query with Escape before leaving the category list', async () => {

@@ -2,10 +2,14 @@ import { useCallback, useMemo, useRef, useEffect } from 'react'
 import type { DeviceLocationFix, LocationTrackingState } from '../../../domain/location/types'
 import type { TransitIndex } from '../../../domain/transit'
 import {
+  getPublicBusArrivalPollSchedule,
   isOlderPublicBusArrivalSnapshot,
   type PublicBusArrivalSnapshot,
 } from '../../../domain/transit/public-bus-arrivals'
-import type { ShuttleArrivalSnapshot } from '../../../domain/transit/arrivals'
+import {
+  getShuttleArrivalPollSchedule,
+  type ShuttleArrivalSnapshot,
+} from '../../../domain/transit/arrivals'
 import { getStopDetailsModel, type StopDetailsModel } from '../data/stop-details-model'
 import { getStopsForList, getStopsWithinNearbyRadius, type StopListEntry } from '../data/stop-list-data'
 import { LIVE_TIMES_UNAVAILABLE_MESSAGE, type StopPollState, type StopTimingDataOptions } from '../data/stop-timing-data'
@@ -51,7 +55,7 @@ export interface StopsWorkflow {
   readonly toggleFavorite: (stopId: string) => void
   readonly removeFavorite: (stopId: string) => void
   readonly clearFavoriteStops: () => void
-  readonly reorderFavorite: (stopId: string, neighborId: string) => void
+  readonly reorderFavorite: (stopId: string, targetIndex: number) => boolean
   readonly toggleExpanded: (stopId: string) => void
   readonly dismissLocationNotice: () => void
   readonly backToStops: () => void
@@ -120,7 +124,13 @@ export function useStopsWorkflow({
     }
     return [...requests.values()]
   }, [focusedStop, stopListData])
-  const stopArrivals = useStopsArrivals(loadArrivals, active, arrivalRequests)
+  const stopArrivals = useStopsArrivals(
+    loadArrivals,
+    active,
+    arrivalRequests,
+    undefined,
+    getShuttleArrivalPollSchedule,
+  )
   const publicArrivalRequests = useMemo(() => arrivalRequests.filter(({ stopId }) => (
     transitIndex?.stopById.get(stopId)?.services.some((service) => service.startsWith('PUB:')) ?? false
   )), [arrivalRequests, transitIndex])
@@ -129,6 +139,7 @@ export function useStopsWorkflow({
     active,
     publicArrivalRequests,
     isOlderPublicBusArrivalSnapshot,
+    getPublicBusArrivalPollSchedule,
   )
   const serviceRouteIds = useMemo(() => {
     const routeIds = new Set<string>()
@@ -224,9 +235,11 @@ export function useStopsWorkflow({
   const clearFavoriteStops = useCallback((): void => {
     dispatch({ type: 'clear-favorites' })
   }, [dispatch])
-  const reorderFavorite = useCallback((stopId: string, neighborId: string): void => {
-    dispatch({ type: 'reorder-favourites', stopId, neighborId })
-  }, [dispatch])
+  const reorderFavorite = useCallback((stopId: string, targetIndex: number): boolean => {
+    if (targetIndex < 0 || targetIndex >= state.favoriteStopIds.length) return false
+    dispatch({ type: 'reorder-favourites', stopId, targetIndex })
+    return true
+  }, [dispatch, state.favoriteStopIds.length])
   const toggleExpanded = useCallback((stopId: string): void => {
     dispatch({ type: 'toggle-expanded', stopId })
   }, [dispatch])

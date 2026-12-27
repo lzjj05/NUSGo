@@ -2,8 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import {
   ArrowDownUpIcon,
+  ArrowLeftRightIcon,
   ArrowRightIcon,
-  ArrowLeftIcon,
   ArmchairIcon,
   PrinterIcon,
   BuildingIcon,
@@ -20,11 +20,15 @@ import {
   CupSodaIcon,
   DropletsIcon,
   FavoriteIcon,
+  FileTextIcon,
   FlameIcon,
   FootprintsIcon,
+  ClockIcon,
   LocateIcon,
+  LocateOffIcon,
   MapPinIcon,
   MicrowaveIcon,
+  MinusIcon,
   MoonIcon,
   NavigationIcon,
   RefrigeratorIcon,
@@ -34,13 +38,14 @@ import {
   ShoppingBagIcon,
   SunIcon,
   TreePineIcon,
+  TriangleAlertIcon,
   ToiletIcon,
 } from './index'
 
 const icons = [
   ArrowDownUpIcon,
+  ArrowLeftRightIcon,
   ArrowRightIcon,
-  ArrowLeftIcon,
   ArmchairIcon,
   PrinterIcon,
   BuildingIcon,
@@ -56,11 +61,15 @@ const icons = [
   CupSodaIcon,
   DropletsIcon,
   EllipsisVerticalIcon,
+  FileTextIcon,
   FlameIcon,
   FootprintsIcon,
+  ClockIcon,
   LocateIcon,
+  LocateOffIcon,
   MapPinIcon,
   MicrowaveIcon,
+  MinusIcon,
   MoonIcon,
   NavigationIcon,
   RefrigeratorIcon,
@@ -70,6 +79,7 @@ const icons = [
   ShoppingBagIcon,
   SunIcon,
   TreePineIcon,
+  TriangleAlertIcon,
   ToiletIcon,
 ]
 
@@ -90,5 +100,7 @@ describe('centralized UI icons', () => {
 
     expect(filled).toContain('fill="currentColor"')
     expect(unfilled).toContain('fill="none"')
+    expect(filled).toContain('stroke-width="2"')
+    expect(unfilled).toContain('stroke-width="2"')
   })
 })

@@ -1,5 +1,6 @@
 import { createInitialExploreState, type ExploreState } from '../features/explore/state/explore-state'
 import { selectDisplayedJourneyOptions } from '../features/plan/data/displayed-journey-options'
+import type { ExploreSearchKind } from '../domain/venue/explore-search'
 import type { TransitIndex } from '../domain/transit'
 import { deriveBusRouteOverlapMap } from '../domain/transit/overlap'
 import {
@@ -18,6 +19,7 @@ import type { VenueSearchResult } from '../domain/venue/search'
 import type { BuildingIndex } from '../domain/venue/building-index'
 import type { VenueMap } from '@nusgo/shared/venue/types'
 import type { ShuttleVehiclePosition } from '@nusgo/shared'
+import type { BusRouteGeometry, TransitNetwork } from '@nusgo/shared/transit/types'
 import type { JourneyPlanningClient } from '../infrastructure/pathfinding/client.ts'
 import {
   createInitialResourceStatus,
@@ -53,6 +55,8 @@ import {
   createNavigationSessionTransitionQueue,
 } from './navigation-session-transitions'
 
+/** Long enough for the first screen's own data and map tiles to go first. */
+const GEOMETRY_PRELOAD_DELAY_MS = 2_000
 const STARTUP_FAILURE_STATUS = 'Unable to start map navigation'
 const EMPTY_ROUTE_OVERLAP: ReadonlySet<string> = new Set()
 
@@ -93,6 +97,11 @@ export interface NavigationSessionDependencies {
   readonly map: MapSession
   readonly loadVenues: (signal: AbortSignal) => Promise<LoadedVenueData>
   readonly loadTransit: (signal: AbortSignal) => Promise<LoadedTransitData>
+  /** Loads and validates route geometry on demand; omitted only by eager test doubles. */
+  readonly loadTransitGeometry?: (
+    network: TransitNetwork,
+    signal: AbortSignal,
+  ) => Promise<BusRouteGeometry>
   readonly pathfinder?: JourneyPlanningClient
   readonly locationTracker: LocationTracker
   readonly onMapStopInteraction?: (stopId: string) => void
@@ -108,6 +117,8 @@ export interface NavigationSession {
   enterMobileRoutes(): void
   suspendMobileRoutes(): void
   leaveMobileRoutes(): void
+  /** Clears the selected route while keeping the Bus routes list active, as browser Back to Explore does. */
+  deselectMobileRoute(): void
   selectMobileRoute(routeId: string): void
   focusStop(stopId: string): void
   focusStopInStopsTab(stopId: string): void
@@ -137,9 +148,11 @@ export interface NavigationSession {
   replanPath(): void
   selectJourneyOption(candidateKey: string): void
   setExploreQuery(query: string): void
+  setExploreKind(kind: ExploreSearchKind | null): void
   selectVenue(result: VenueSearchResult): void
   selectBuilding(buildingId: string): void
   selectBuildingPart(buildingId: string, partId: string | null): void
+  clearVenueSelection(): void
   reportStartupFailure(): void
   back(): void
   escape(): void
@@ -174,6 +187,7 @@ export interface NavigationSession {
   dismissMapPopup(): boolean
   zoomIn(): void
   zoomOut(): void
+  resetNorth(): void
   fitJourneyRoutes(): void
   fitSelectedJourney(): void
   resetView(): void
@@ -218,8 +232,14 @@ export function createNavigationSession(
   let transitIndex: TransitIndex | null = null
   let transitData: LoadedTransitData | null = null
   let routeOverlapMap: ReadonlyMap<string, ReadonlySet<string>> = new globalThis.Map()
+  let geometryLoadController: AbortController | null = null
+  let geometryLoadPromise: Promise<void> | null = null
+  let geometryFailed = false
+  let geometryRequested = false
+  let geometryPreloadTimer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
   let mobileRoutesActive = false
+  let liveVehiclesVisible = false
   let locationFocusRequested = false
   const startup = createNavigationSessionStartup()
   const listeners = new Set<NavigationSessionListener>()
@@ -478,10 +498,14 @@ export function createNavigationSession(
                   displayedCandidates,
                   selectedCandidateKey: recommended.candidateKey,
                   error: null,
+                  noPathReason: null,
+                  nextStartLabel: null,
                 }
               : {
                   ...createJourneyStateWithStatus('no-route'),
                   error: planningResult.outcome === 'no-path' ? planningResult.message ?? null : null,
+                  noPathReason: planningResult.outcome === 'no-path' ? planningResult.reason ?? null : null,
+                  nextStartLabel: planningResult.outcome === 'no-path' ? planningResult.nextStartLabel ?? null : null,
                 },
           })
         })
@@ -500,6 +524,8 @@ export function createNavigationSession(
               displayedCandidates: [],
               selectedCandidateKey: null,
               error: 'Unable to plan journey',
+              noPathReason: null,
+              nextStartLabel: null,
             },
           })
           console.error('Journey planning failed:', error)
@@ -570,8 +596,116 @@ export function createNavigationSession(
     requestJourneyPlanning()
   }
 
+  const handleTransitGeometryLoaded = (geometry: BusRouteGeometry): void => {
+    if (disposed || !transitIndex || !transitData) return
+    const nextRouteOverlapMap = deriveBusRouteOverlapMap(geometry)
+    const reconciledSelection = reconcileRouteSelection(
+      transitIndex,
+      state.selectedRouteId,
+      nextRouteOverlapMap,
+    )
+    transitData = { ...transitData, geometry }
+    routeOverlapMap = nextRouteOverlapMap
+    try {
+      dependencies.map.setTransitGeometry(geometry)
+      dependencies.map.setRouteSelection(reconciledSelection, true)
+      syncTripRequest(state.tripRequest, state.venues ?? {}, transitIndex, state.buildings)
+    } catch (error) {
+      markTransitGeometryFailed(error)
+      return
+    }
+    updateState({
+      selectedRouteId: reconciledSelection.route?.id ?? null,
+      selectedRouteColor: reconciledSelection.route?.color ?? null,
+    })
+  }
+
+  const markTransitGeometryFailed = (error: unknown): void => {
+    geometryFailed = true
+    geometryLoadController = null
+    geometryLoadPromise = null
+    transitData = transitData ? { ...transitData, geometry: null } : null
+    routeOverlapMap = new globalThis.Map()
+    if (state.selectedRouteId !== null) {
+      dependencies.map.setRouteSelection({ route: null, overlappingRouteIds: EMPTY_ROUTE_OVERLAP }, false)
+    }
+    updateState({
+      selectedRouteId: null,
+      selectedRouteColor: null,
+      resourceStatus: markTransitFailed(state.resourceStatus, getTransitFailureMessage(error)),
+    })
+    console.error(error)
+  }
+
+  const cancelGeometryPreload = (): void => {
+    if (geometryPreloadTimer !== null) clearTimeout(geometryPreloadTimer)
+    geometryPreloadTimer = null
+  }
+
+  // Bus route geometry is large, so startup leaves it out. Explore bus routes or a selected route
+  // loads it at once, and failure then keeps route presentation closed. Otherwise a preload adds the
+  // map's route lines once the first screen has settled, and its failure stays silent and retryable.
+  const ensureTransitGeometry = (preload = false): void => {
+    if (!preload) {
+      geometryRequested = true
+      cancelGeometryPreload()
+    }
+    if (disposed || geometryFailed || geometryLoadPromise || !transitIndex || !transitData) return
+    if (transitData.geometry !== null) return
+    const loadGeometry = dependencies.loadTransitGeometry
+    if (!loadGeometry) {
+      enqueueTransition(() => {
+        if (!disposed) markTransitGeometryFailed(new Error('Bus route geometry loader unavailable'))
+      })
+      return
+    }
+    const controller = new AbortController()
+    geometryLoadController = controller
+    const network = transitIndex.network
+    let geometryPromise: Promise<BusRouteGeometry>
+    try {
+      geometryPromise = loadGeometry(network, controller.signal)
+    } catch (error) {
+      geometryLoadController = null
+      enqueueTransition(() => {
+        if (!disposed) markTransitGeometryFailed(error)
+      })
+      return
+    }
+    geometryLoadPromise = geometryPromise
+      .then((geometry) => {
+        if (disposed || controller.signal.aborted) return
+        enqueueTransition(() => {
+          if (disposed || controller.signal.aborted) return
+          geometryLoadController = null
+          geometryLoadPromise = null
+          handleTransitGeometryLoaded(geometry)
+        })
+      }, (error: unknown) => {
+        if (disposed || controller.signal.aborted) return
+        if (error instanceof Error && error.name === 'AbortError') return
+        enqueueTransition(() => {
+          if (disposed || controller.signal.aborted) return
+          if (!geometryRequested) {
+            geometryLoadController = null
+            geometryLoadPromise = null
+            return
+          }
+          markTransitGeometryFailed(error)
+        })
+      })
+  }
+
   const handleTransitLoad = (data: LoadedTransitData): void => {
-    const nextRouteOverlapMap = deriveBusRouteOverlapMap(data.geometry)
+    cancelGeometryPreload()
+    geometryLoadController?.abort()
+    geometryLoadController = null
+    geometryLoadPromise = null
+    geometryFailed = false
+    geometryRequested = false
+    const nextRouteOverlapMap = data.geometry
+      ? deriveBusRouteOverlapMap(data.geometry)
+      : new globalThis.Map<string, ReadonlySet<string>>()
     const reconciledSelection = reconcileRouteSelection(
       data.index,
       state.selectedRouteId,
@@ -620,6 +754,15 @@ export function createNavigationSession(
       resourceStatus,
     })
     if (mobileRoutesActive) activateMobileRoute()
+    if (data.geometry === null) {
+      if (reconciledSelection.route || liveVehiclesVisible) ensureTransitGeometry()
+      else if (!geometryRequested) {
+        geometryPreloadTimer = setTimeout(() => {
+          geometryPreloadTimer = null
+          ensureTransitGeometry(true)
+        }, GEOMETRY_PRELOAD_DELAY_MS)
+      }
+    }
     requestJourneyPlanning()
   }
 
@@ -670,6 +813,7 @@ export function createNavigationSession(
   const setActiveRoute = (routeId: string | null, remember: boolean, fit = true): void => {
     const route = routeId && transitIndex ? transitIndex.routeById.get(routeId) : undefined
     const nextRouteId = route?.id ?? null
+    if (nextRouteId) ensureTransitGeometry()
     const selection = {
       route: route ?? null,
       overlappingRouteIds: nextRouteId
@@ -686,6 +830,7 @@ export function createNavigationSession(
   }
 
   function activateMobileRoute(): void {
+    if (geometryFailed) return
     const routeId = state.rememberedMobileRouteId && transitIndex?.routeById.has(state.rememberedMobileRouteId)
       ? state.rememberedMobileRouteId
       : transitIndex?.routes[0]?.id ?? null
@@ -713,6 +858,7 @@ export function createNavigationSession(
         if (disposed) return
         mobileRoutesActive = true
         panelTransitions.openBusRoutes()
+        ensureTransitGeometry()
         activateMobileRoute()
       })
     },
@@ -735,10 +881,19 @@ export function createNavigationSession(
       })
     },
 
+    deselectMobileRoute() {
+      enqueueTransition(() => {
+        if (disposed || !mobileRoutesActive) return
+        dependencies.map.dismissPopup()
+        setActiveRoute(null, false, false)
+      })
+    },
+
     selectMobileRoute(routeId) {
       enqueueTransition(() => {
-        if (disposed || !mobileRoutesActive || !transitIndex?.routeById.has(routeId)) return
+        if (disposed || geometryFailed || !mobileRoutesActive || !transitIndex?.routeById.has(routeId)) return
         dependencies.map.dismissPopup()
+        ensureTransitGeometry()
         if (state.selectedRouteId === routeId) {
           dependencies.map.refitRoute()
           return
@@ -804,7 +959,11 @@ export function createNavigationSession(
 
     setLiveVehicles(vehicles, visible) {
       if (disposed) return
+      liveVehiclesVisible = visible
       dependencies.map.setLiveVehicles(vehicles, visible)
+      // Live buses snap and show their next stop from route geometry, so buses on screen need it
+      // even when no route or Bus routes list has asked for geometry yet.
+      if (visible) ensureTransitGeometry()
     },
 
     enableLocationTracking() {
@@ -1045,9 +1204,11 @@ export function createNavigationSession(
     },
 
     setExploreQuery: panelTransitions.setExploreQuery,
+    setExploreKind: panelTransitions.setExploreKind,
     selectVenue: panelTransitions.selectVenue,
     selectBuilding: panelTransitions.selectBuilding,
     selectBuildingPart: panelTransitions.selectBuildingPart,
+    clearVenueSelection: panelTransitions.clearVenueSelection,
     back: panelTransitions.back,
     escape: panelTransitions.escape,
     closeToRoot: panelTransitions.closeToRoot,
@@ -1139,6 +1300,11 @@ export function createNavigationSession(
       dependencies.map.zoomOut()
     },
 
+    resetNorth() {
+      if (disposed) return
+      dependencies.map.resetNorth()
+    },
+
     fitJourneyRoutes() {
       if (disposed) return
       dependencies.map.fitJourneyRoutes()
@@ -1185,6 +1351,10 @@ export function createNavigationSession(
       disposed = true
       transitionQueue.clear()
       startup.dispose()
+      cancelGeometryPreload()
+      geometryLoadController?.abort()
+      geometryLoadController = null
+      geometryLoadPromise = null
       cancelJourneyPlanning()
       invalidateOriginLocationRequest()
       unsubscribeLocation()

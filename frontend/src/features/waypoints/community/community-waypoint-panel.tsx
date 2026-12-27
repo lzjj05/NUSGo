@@ -8,9 +8,10 @@ import {
   type CommunityWaypoint,
   type CommunityWaypointCategory,
 } from '@nusgo/shared/waypoints/community'
-import { BackButton } from '../../../ui/back-button.tsx'
 import { Button } from '../../../ui/button.tsx'
-import { FileTextIcon, MapPinIcon, MapPinPlusIcon } from '../../../ui/icons'
+import { FileTextIcon, MapPinPlusIcon, PencilIcon, RefreshIcon } from '../../../ui/icons'
+import { PanelHeader } from '../../../ui/panel-header'
+import { SkeletonRows } from '../../../ui/skeleton'
 import { CommunityWaypointCategoryIcon } from './community-waypoint-category-icon'
 import { CommunityWaypointVendingItemIcon } from './community-waypoint-vending-item-icon'
 import type { CommunityWaypointDiscovery } from './use-community-waypoint-discovery'
@@ -40,38 +41,28 @@ function WaypointDetails({
       ? (waypoint.items?.length ?? 0) > 0 || (waypoint.prep?.length ?? 0) > 0
       : waypoint.category === 'toilet' && waypoint.bidet !== undefined
 
+  const subtitle = [
+    waypoint.building ? categoryLabel : null,
+    waypoint.floor === undefined ? null : getCommunityWaypointFloorLabel(waypoint.floor),
+  ].filter(Boolean).join(' · ')
+
   useLayoutEffect(() => {
     headingRef.current?.focus()
   }, [waypoint.id])
 
   return (
     <section className="community-waypoint-details" aria-labelledby="community-waypoint-detail-heading">
-      <BackButton mode="inline" label="Community Waypoints" onClick={onBack} />
+      <PanelHeader
+        headingLevel={3}
+        headingId="community-waypoint-detail-heading"
+        headingRef={headingRef}
+        title={waypoint.building ?? categoryLabel}
+        headingLabel={waypoint.displayLabel}
+        subtitle={subtitle}
+        backLabel="Community Waypoints"
+        onBack={onBack}
+      />
       <div className="community-waypoint-details-scroll">
-        <header className="community-waypoint-details-identity">
-          <span className="community-waypoint-details-identity-icon">
-            <CommunityWaypointCategoryIcon category={waypoint.category} size={20} />
-          </span>
-          <div className="community-waypoint-details-identity-copy">
-            <h3
-              id="community-waypoint-detail-heading"
-              ref={headingRef}
-              tabIndex={-1}
-              aria-label={waypoint.displayLabel}
-            >
-              {waypoint.building ?? categoryLabel}
-            </h3>
-            {waypoint.building && (
-              <span className="community-waypoint-details-category">{categoryLabel}</span>
-            )}
-            {waypoint.floor !== undefined && (
-              <span className="community-waypoint-details-floor">
-                <MapPinIcon size={14} />
-                {getCommunityWaypointFloorLabel(waypoint.floor)}
-              </span>
-            )}
-          </div>
-        </header>
         <div className="community-waypoint-details-fields">
           {(waypoint.details || hasCategoryDetails) && (
             <section className="community-waypoint-note" aria-label="Details">
@@ -152,6 +143,7 @@ function WaypointDetails({
         <div className="community-waypoint-correction-action">
           <Button
             label="Suggest a correction"
+            icon={<PencilIcon />}
             onClick={(event) => onSuggestCorrection(waypoint.id, event.currentTarget)}
           />
         </div>
@@ -218,11 +210,18 @@ export function CommunityWaypointPanel({
     <div className="community-waypoint-panel">
       <div className="community-waypoint-browser navigation-panel-scroll-content" hidden={selectedWaypoint !== null}>
         <h3 className="visually-hidden">Community Waypoints</h3>
-        {status === 'loading' && <p className="community-waypoint-status" role="status">Loading approved Community Waypoints…</p>}
+        {status === 'loading' && (
+          <>
+            <SkeletonRows variant="category" count={4} />
+            <p className="community-waypoint-status visually-hidden" role="status">
+              Loading approved Community Waypoints…
+            </p>
+          </>
+        )}
         {status === 'failed' && (
           <div className="community-waypoint-load-error">
             <p role="alert">Community Waypoints could not be loaded.</p>
-            <Button label="Try again" onClick={retry} />
+            <Button label="Try again" icon={<RefreshIcon />} onClick={retry} />
           </div>
         )}
         {status === 'ready' && (

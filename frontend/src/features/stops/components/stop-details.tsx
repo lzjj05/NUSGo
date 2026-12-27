@@ -1,9 +1,10 @@
-import { BackButton } from '../../../ui/back-button'
+import { PanelHeader } from '../../../ui/panel-header'
 import { NavigateButton } from '../../../ui/navigate-button'
 import { Button, IconButton } from '../../../ui/button'
 import { InfoPill } from '../../../ui/info-pill'
-import { BusIcon, ChevronRightIcon, FavoriteIcon } from '../../../ui/icons'
+import { ArrowLeftRightIcon, FavoriteIcon } from '../../../ui/icons'
 import type { ReminderState } from '../../../domain/push/push-notifications'
+import type { PushReminderLeadTimeSeconds } from '@nusgo/shared/push/reminders'
 import type { StopDetailsModel } from '../data/stop-details-model'
 import { AlightReminderControl } from './alight-reminder-control'
 import { StopDepartureList } from './stop-departure-list'
@@ -13,6 +14,7 @@ export function StopDetails({
   favorite,
   liveArrivalMessage,
   reminder = null,
+  reminderLeadTime,
   backLabel = 'Back to stops',
   onBackToStops,
   onSelectOppositeStop,
@@ -25,6 +27,8 @@ export function StopDetails({
   readonly liveArrivalMessage: string | null
   /** Supplied by app composition; absent when the browser cannot hold a reminder. */
   readonly reminder?: ReminderState | null
+  /** Lead time default chosen in Settings → Notifications. */
+  readonly reminderLeadTime?: PushReminderLeadTimeSeconds
   readonly backLabel?: string
   readonly onBackToStops: () => void
   readonly onSelectOppositeStop: (stopId: string) => void
@@ -36,68 +40,72 @@ export function StopDetails({
 
   return (
     <div className="stop-selection" data-testid="stop-detail">
-      <BackButton mode="inline" label={backLabel} onClick={onBackToStops} />
-      <div className="stop-identity">
-        <div className="stop-identity-copy">
-          <h2
-            id="stops-content-heading"
-            className="stop-selection-name"
-            aria-label={`${stop.longName}, bus stop`}
-          >
-            <BusIcon className="location-identity-icon location-identity-icon--stop" />
-            <span>{stop.longName}</span>
-          </h2>
-          <span className="stop-id">
-            {stop.id}
+      <PanelHeader
+        headingId="stops-content-heading"
+        title={stop.longName}
+        headingLabel={`${stop.longName}, bus stop`}
+        backLabel={backLabel}
+        onBack={onBackToStops}
+        action={(
+          <IconButton
+            className="stop-favorite panel-header-button"
+            variant="plain"
+            size="lg"
+            label={`${favorite ? 'Remove' : 'Add'} ${stop.longName}, bus stop ${favorite ? 'from' : 'to'} favourites`}
+            icon={<FavoriteIcon filled={favorite} />}
+            pressed={favorite}
+            onClick={() => onToggleFavorite(stop.id)}
+          />
+        )}
+        meta={(
+          <>
+            <span className="stop-id">{stop.id}</span>
             {(stop.live || stop.pollState === 'failing') && (
               <InfoPill
+                className="stop-identity-status"
                 text={stop.pollState === 'failing' ? 'RETRYING' : 'LIVE'}
                 colorScheme={stop.pollState === 'failing' ? 'error' : 'success'}
                 leadingDot
                 pulse={stop.pollState !== 'idle'}
               />
             )}
-          </span>
-        </div>
-        <IconButton
-          className="stop-favorite"
-          variant="plain"
-          label={`${favorite ? 'Remove' : 'Add'} ${stop.longName}, bus stop ${favorite ? 'from' : 'to'} favourites`}
-          icon={<FavoriteIcon filled={favorite} />}
-          pressed={favorite}
-          onClick={() => onToggleFavorite(stop.id)}
-        />
-      </div>
-      <div className="stop-actions">
-        <NavigateButton
-          ariaLabel="Navigate to this stop"
-          onClick={() => onNavigateToStop(stop.id)}
-        />
-        {oppositeStop ? (
-          <Button
-            variant="secondary"
-            label="Opposite stop"
-            trailingIcon={<ChevronRightIcon />}
-            ariaLabel={`Opposite bus stop: ${oppositeStop.longName}, ${oppositeStop.id}`}
-            onClick={() => onSelectOppositeStop(oppositeStop.id)}
+            {oppositeStop ? (
+              <Button
+                className="stop-opposite-button"
+                variant="secondary"
+                label="Opposite"
+                title="Opposite bus stop"
+                icon={<ArrowLeftRightIcon />}
+                ariaLabel={`Opposite bus stop: ${oppositeStop.longName}, ${oppositeStop.id}`}
+                onClick={() => onSelectOppositeStop(oppositeStop.id)}
+              />
+            ) : null}
+          </>
+        )}
+      />
+      <div className="recipe-detail-body">
+        <div className="stop-actions recipe-detail-actions">
+          <NavigateButton
+            ariaLabel="Navigate to this stop"
+            onClick={() => onNavigateToStop(stop.id)}
           />
-        ) : null}
+          {reminder && (
+            <AlightReminderControl
+              stopId={stop.id}
+              // Canonical routes remain available while arrivals or service hours are unavailable.
+              routes={stop.reminderRoutes}
+              reminder={reminder}
+              leadTimeSeconds={reminderLeadTime}
+            />
+          )}
+        </div>
       </div>
       {liveArrivalMessage && (
-        <p className="stop-live-arrival-message" role="status">
+        <p className="recipe-status-row stop-live-arrival-message" role="status">
           {liveArrivalMessage}
         </p>
       )}
-      {reminder && (
-        <AlightReminderControl
-          stopId={stop.id}
-          stopName={stop.longName}
-          // Canonical routes remain available while arrivals or service hours are unavailable.
-          routes={stop.reminderRoutes}
-          reminder={reminder}
-        />
-      )}
-      <div className="stop-departures">
+      <div className="recipe-card stop-departures">
         <StopDepartureList
           departures={stop.departures}
           scheduledDepartures={stop.scheduledDepartures}

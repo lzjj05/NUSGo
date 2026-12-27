@@ -15,7 +15,7 @@ const categories: readonly PersonalWaypointCategoryOption[] = [
 afterEach(cleanup)
 
 describe('PersonalWaypointCategoryVisibility', () => {
-  it('renders each category as a label with only a map visibility toggle', async () => {
+  it('shows a compact filter trigger and flat category rows with folder icons and numeric counts', async () => {
     const user = userEvent.setup()
     const onSetCategoryVisible = vi.fn()
     render(
@@ -32,46 +32,28 @@ describe('PersonalWaypointCategoryVisibility', () => {
       />,
     )
 
-    // One alphabetical list, with no "Selected" / "All categories" split: a checkbox must not
-    // move the row it belongs to when it is ticked.
+    const trigger = screen.getByRole('button', { name: 'Filter categories' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(trigger.getAttribute('aria-controls')).toBe('personal-waypoint-category-picker')
+    expect(screen.getByRole('heading', { name: 'Selected (2/3)' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Selected' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'All categories' })).toBeNull()
-    const rowOrder = [...document.querySelectorAll('.personal-waypoint-category-name')]
-      .map((element) => element.textContent)
-    expect(rowOrder).toEqual(['Food & drink', 'Rest spot', 'Study'])
-    // The row is text, not a control: there is no category screen left to open.
-    expect(screen.getByText('Food & drink')).toBeTruthy()
-    expect(screen.getByText('2 places')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Open Food & drink/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Open / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Open / })).toBeNull()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3)
+    expect((screen.getByRole('checkbox', { name: 'Show Study markers' }) as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByText('Selected (2/3)').textContent).not.toContain('Changes pending')
+    expect(screen.getByRole('searchbox', { name: 'Search categories' }).getAttribute('placeholder')).toBe('Search...')
 
-    // Visibility is membership, so each row carries a checkbox named after its category. A hidden
-    // category is simply unchecked; the ✕ that used to appear here reads as "delete" elsewhere in
-    // this screen, so no row borrows that icon for a map preference.
-    const studyCheck = screen.getByRole('checkbox', { name: 'Show Study on the map' })
-    expect((studyCheck as HTMLInputElement).checked).toBe(false)
-    expect((screen.getByRole('checkbox', { name: 'Show Food & drink on the map' }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByRole('checkbox', { name: 'Show Rest spot on the map' })).toBeTruthy()
-    expect(document.querySelector('.personal-waypoint-category-toggle')).toBeNull()
-
-    // The rows carry no action buttons at all: the checkbox is the whole control.
-    const categoryRows = document.querySelectorAll('.personal-waypoint-category-option')
-    expect(categoryRows).toHaveLength(3)
-    for (const row of categoryRows) {
-      expect(row.querySelectorAll('button')).toHaveLength(0)
-      expect(row.querySelectorAll('input[type="checkbox"]')).toHaveLength(1)
-    }
-
-    await user.click(studyCheck)
-    expect(onSetCategoryVisible).toHaveBeenCalledWith('Study', true)
-    expect(onSetCategoryVisible).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole('checkbox', { name: 'Show Rest spot markers' }))
+    expect(onSetCategoryVisible).toHaveBeenCalledWith('Rest spot', false)
   })
 
-  it('filters category names and exposes Clear, Cancel, and Done visibility actions', async () => {
+  it('filters category names and exposes Clear, Show all, Cancel, and Apply visibility actions', async () => {
     const user = userEvent.setup()
     const onClear = vi.fn()
     const onCancel = vi.fn()
     const onDone = vi.fn()
+    const onSetCategoryVisible = vi.fn()
     render(
       <PersonalWaypointCategoryVisibility
         categories={categories}
@@ -79,7 +61,7 @@ describe('PersonalWaypointCategoryVisibility', () => {
         draftHiddenCategories={['Study']}
         pickerOpen
         onTogglePicker={() => undefined}
-        onSetCategoryVisible={() => undefined}
+        onSetCategoryVisible={onSetCategoryVisible}
         onClear={onClear}
         onCancel={onCancel}
         onDone={onDone}
@@ -87,29 +69,28 @@ describe('PersonalWaypointCategoryVisibility', () => {
     )
 
     await user.type(screen.getByRole('searchbox', { name: 'Search categories' }), 'study')
-    expect(screen.getByRole('checkbox', { name: 'Show Study on the map' })).toBeTruthy()
-    expect(screen.getByText('Study')).toBeTruthy()
-    expect(screen.queryByText('Food & drink')).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Show Study markers' })).toBeTruthy()
+    expect(screen.queryByRole('checkbox', { name: 'Show Food & drink markers' })).toBeNull()
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search categories' }))
+    await user.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(onSetCategoryVisible).toHaveBeenCalledTimes(3)
+    expect(onSetCategoryVisible).toHaveBeenCalledWith('Study', true)
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    // Nothing is staged in this render (draft equals committed), so Done promises no change and
-    // says so plainly. It used to read "Done (2)", the number of categories shown, which never
-    // changes with the draft and so counted the wrong thing.
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Apply (2)' }))
     expect(onClear).toHaveBeenCalledOnce()
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onDone).toHaveBeenCalledOnce()
   })
 
-  it('counts the pending changes on Done rather than the categories shown', () => {
-    const { rerender } = render(
+  it('keeps the filter panel hidden while the picker is closed', () => {
+    render(
       <PersonalWaypointCategoryVisibility
         categories={categories}
         hiddenCategories={[]}
         draftHiddenCategories={[]}
-        pickerOpen
+        pickerOpen={false}
         onTogglePicker={() => undefined}
         onSetCategoryVisible={() => undefined}
         onClear={() => undefined}
@@ -118,23 +99,9 @@ describe('PersonalWaypointCategoryVisibility', () => {
       />,
     )
 
-    // Draft matches what is saved, so there is nothing to apply.
-    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
-
-    // Two categories staged as hidden: Done says how many changes it will apply.
-    rerender(
-      <PersonalWaypointCategoryVisibility
-        categories={categories}
-        hiddenCategories={[]}
-        draftHiddenCategories={['Study', 'Rest spot']}
-        pickerOpen
-        onTogglePicker={() => undefined}
-        onSetCategoryVisible={() => undefined}
-        onClear={() => undefined}
-        onCancel={() => undefined}
-        onDone={() => undefined}
-      />,
-    )
-    expect(screen.getByRole('button', { name: 'Done (2)' })).toBeTruthy()
+    const trigger = screen.getByRole('button', { name: 'Filter categories' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Selected (3/3)' })).toBeNull()
   })
 })

@@ -10,7 +10,6 @@ import {
 } from 'react'
 import { MobileSheet } from './mobile/mobile-sheet/mobile-sheet'
 import type { MobileSheetDetent } from './mobile/mobile-sheet/mobile-sheet-detent'
-import type { MobileSheetPartialExtent } from './mobile/mobile-sheet/mobile-sheet-snap-points'
 
 interface NavigationPanelShellProps {
   readonly className: string
@@ -18,9 +17,6 @@ interface NavigationPanelShellProps {
   readonly summary?: string
   readonly controlsId: string
   readonly detent: MobileSheetDetent
-  /** Overrides how much of the screen the partial detent covers; omit for the shared 50%. */
-  readonly partialExtent?: MobileSheetPartialExtent
-  /** Pins the sheet to its full detent, for screens that must not be swiped away. */
   readonly isDetentLocked?: boolean
   readonly enabled?: boolean
   readonly active?: boolean
@@ -42,7 +38,6 @@ export function NavigationPanelShell({
   summary,
   controlsId,
   detent,
-  partialExtent,
   isDetentLocked = false,
   enabled = true,
   active = true,
@@ -100,7 +95,6 @@ export function NavigationPanelShell({
         active={active}
         portalContainer={portalContainer ?? null}
         detent={detent}
-        partialExtent={partialExtent}
         isDetentLocked={isDetentLocked}
         onDetentChange={onDetentChange}
         onButtonRef={assignHandleRef}

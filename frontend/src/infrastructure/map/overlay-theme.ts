@@ -8,6 +8,14 @@ export interface OverlayPalette {
   readonly stopTextMuted: string
   readonly stopHalo: string
   readonly stopHaloFaded: string
+  /** Neutral stop ring, route-selected stop fallback and journey stop inner surface. */
+  readonly stopMarker: string
+  /** Centre of a stop that is not on the selected route. */
+  readonly stopSurface: string
+  readonly stopSelected: string
+  readonly stopSelectedSurface: string
+  /** Theme accent used for nearby stop rings. */
+  readonly accent: string
 }
 
 const LIGHT_PALETTE: OverlayPalette = {
@@ -17,6 +25,11 @@ const LIGHT_PALETTE: OverlayPalette = {
   stopTextMuted: '#64748b',
   stopHalo: '#ffffff',
   stopHaloFaded: 'rgba(255, 255, 255, 0.2)',
+  stopMarker: '#64748b',
+  stopSurface: '#ffffff',
+  stopSelected: '#334155',
+  stopSelectedSurface: '#f1f5f9',
+  accent: '#1d4ed8',
 }
 
 const DARK_PALETTE: OverlayPalette = {
@@ -26,6 +39,11 @@ const DARK_PALETTE: OverlayPalette = {
   stopTextMuted: '#94a3b8',
   stopHalo: '#0b1220',
   stopHaloFaded: 'rgba(11, 18, 32, 0.2)',
+  stopMarker: '#64748b',
+  stopSurface: '#ffffff',
+  stopSelected: '#334155',
+  stopSelectedSurface: '#f1f5f9',
+  accent: '#60a5fa',
 }
 
 const MAP_PALETTE_PROPERTIES: Readonly<Record<keyof OverlayPalette, string>> = {
@@ -35,6 +53,11 @@ const MAP_PALETTE_PROPERTIES: Readonly<Record<keyof OverlayPalette, string>> = {
   stopTextMuted: '--map-stop-text-muted',
   stopHalo: '--map-stop-halo',
   stopHaloFaded: '--map-stop-halo-faded',
+  stopMarker: '--map-marker-neutral',
+  stopSurface: '--map-marker-surface',
+  stopSelected: '--map-stop-selected',
+  stopSelectedSurface: '--map-stop-selected-surface',
+  accent: '--accent',
 }
 
 function getDocumentStyles(): CSSStyleDeclaration | undefined {
@@ -70,5 +93,10 @@ export function getOverlayPalette(): OverlayPalette {
     stopTextMuted: readColour('stopTextMuted'),
     stopHalo: readColour('stopHalo'),
     stopHaloFaded: readColour('stopHaloFaded'),
+    stopMarker: readColour('stopMarker'),
+    stopSurface: readColour('stopSurface'),
+    stopSelected: readColour('stopSelected'),
+    stopSelectedSurface: readColour('stopSelectedSurface'),
+    accent: readColour('accent'),
   }
 }

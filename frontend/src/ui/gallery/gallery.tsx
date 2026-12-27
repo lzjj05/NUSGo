@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { getRouteContrastTextColor } from '../../domain/transit/route-color'
-import { BackButton } from '../back-button'
+import { PanelHeader } from '../panel-header'
 import { GALLERY_THEMES } from '../themes/catalog'
 import type { Theme } from '../theme'
 import { Button, IconButton, type ButtonVariant, type ControlSize, type IconButtonVariant } from '../button'
 import { Chip } from '../chip'
-import { DisclosureHeader } from '../disclosure-header'
 import { CloseIcon, CupSodaIcon, NavigationIcon, SearchIcon } from '../icons'
 import { MenuItem } from '../menu-item'
 import { Pill } from '../pill'
@@ -103,18 +102,14 @@ export function GalleryPanel({ theme }: { readonly theme: Theme }) {
       <section className="gallery-section" aria-label="BackButton">
         <h2>BackButton</h2>
         <div className="gallery-back-buttons">
-          <div>
-            <span className="gallery-heading">header</span>
-            <BackButton mode="header" label="Back to previous view" title="Back" onClick={noop} />
-          </div>
-          <div>
-            <span className="gallery-heading">inline</span>
-            <BackButton mode="inline" label="Back to stops" onClick={noop} />
-          </div>
-          <div>
-            <span className="gallery-heading">label-only</span>
-            <BackButton mode="label-only" label="Back to categories" onClick={noop} />
-          </div>
+          {(['default', 'hover', 'active', 'focus-visible'] as const).map((state) => (
+            <div key={state}>
+              <span className="gallery-heading">{state}</span>
+              <Sample state={state}>
+                <PanelHeader title="Panel title" backLabel="Back to previous view" backTitle="Back" onBack={noop} />
+              </Sample>
+            </div>
+          ))}
         </div>
       </section>
       <section className="gallery-section" aria-label="Open Button">
@@ -136,29 +131,6 @@ export function GalleryPanel({ theme }: { readonly theme: Theme }) {
             onClick={noop}
           />
         ), ICON_VARIANTS)}
-      />
-      <StateGrid
-        title="DisclosureHeader"
-        rows={[
-          {
-            label: 'collapsed, opens a view',
-            render: () => (
-              <DisclosureHeader label="Work" detail="3 places" expanded={false} onToggle={noop} />
-            ),
-          },
-          {
-            label: 'expanded',
-            render: () => (
-              <DisclosureHeader label="Work" detail="3 places" expanded onToggle={noop} />
-            ),
-          },
-          {
-            label: 'expand disabled by search',
-            render: () => (
-              <DisclosureHeader label="Work" detail="3 places" expanded expandDisabled onToggle={noop} />
-            ),
-          },
-        ]}
       />
       <StateGrid
         title="MenuItem"

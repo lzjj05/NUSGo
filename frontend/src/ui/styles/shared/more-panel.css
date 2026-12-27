@@ -38,23 +38,15 @@
 }
 
 .more-panel-header {
-  display: flex;
-  box-sizing: border-box;
-  min-height: 55px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  /* No inline padding: the desktop panel already insets content by its own padding. */
+  padding-block: var(--space-1) var(--space-2);
 }
 
-.more-panel-header h2 {
-  min-width: 0;
-  flex: 1 1 auto;
-  margin: 0;
-  color: var(--text-heading);
-  font: 650 var(--font-size-lg)/1.2 var(--sans);
-  text-align: left;
+.more-panel-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .more-panel-header-action {
@@ -62,12 +54,11 @@
   flex: 0 0 auto;
   padding: 4px 3px;
   font-size: var(--font-size-sm);
-  /* Header commands are secondary to the page title: muted, not accent-coloured, so the heading
-     stays the strongest element in the bar. */
-  color: var(--text-secondary);
 }
 
 .more-panel-content-scroll {
+  position: relative;
+  z-index: 1;
   min-height: 0;
   flex: 1 1 auto;
   margin-inline-end: calc(-1 * var(--space-1));
@@ -76,6 +67,7 @@
   padding: 12px 0 68px;
   padding-inline-end: var(--space-3);
   scrollbar-gutter: stable;
+  touch-action: auto;
 }
 
 .more-panel-content-scroll:has(.settings-content) {
@@ -88,22 +80,6 @@
 }
 
 @media (width <= 640px), (width <= 768px) and (height > 420px) {
-  .more-panel-body-menu .more-panel-header {
-    min-height: 38px;
-    margin: 0 1px 9px;
-    padding: 0;
-    border-bottom: 0;
-  }
-
-  .more-panel-body-menu .more-panel-header h2 {
-    font-size: var(--font-size-lg);
-    text-align: left;
-  }
-
-  .more-panel-body-menu .more-panel-content-scroll {
-    padding: 0;
-  }
-
   .more-panel-content-scroll {
     margin-inline-end: 0;
     padding-inline-end: 0;
@@ -114,10 +90,7 @@
     display: none;
   }
 
-  .mobile-sheet-popup.more-panel-surface[data-page='menu'][data-detent='partial'] {
-    padding-bottom: 12px;
-  }
-
+  .mobile-sheet-popup.more-panel-surface[data-page='menu'][data-detent='full'],
   .mobile-sheet-popup.more-panel-surface[data-page='settings'][data-detent='full'],
   .mobile-sheet-popup.more-panel-surface[data-page='waypoints'][data-detent='full'],
   .mobile-sheet-popup.more-panel-surface[data-page='creating'][data-detent='full'],
@@ -149,15 +122,17 @@
     display: none;
   }
 
+  .mobile-sheet-popup.more-panel-surface[data-page='menu'] .more-panel-header,
   .mobile-sheet-popup.more-panel-surface[data-page='settings'] .more-panel-header,
   .mobile-sheet-popup.more-panel-surface[data-page='waypoints'] .more-panel-header,
   .mobile-sheet-popup.more-panel-surface[data-page='creating'] .more-panel-header,
   .mobile-sheet-popup.more-panel-surface[data-page='community-submission'] .more-panel-header {
-    padding-inline: 14px;
+    padding-inline: 13px;
   }
 
-  .mobile-sheet-popup.more-panel-surface[data-page='release-notes'] .more-panel-header { padding-inline: 14px; }
+  .mobile-sheet-popup.more-panel-surface[data-page='release-notes'] .more-panel-header { padding-inline: 13px; }
 
+  .mobile-sheet-popup.more-panel-surface[data-page='menu'] .more-panel-content-scroll,
   .mobile-sheet-popup.more-panel-surface[data-page='settings'] .more-panel-content-scroll,
   .mobile-sheet-popup.more-panel-surface[data-page='waypoints'] .more-panel-content-scroll,
   .mobile-sheet-popup.more-panel-surface[data-page='creating'] .more-panel-content-scroll,

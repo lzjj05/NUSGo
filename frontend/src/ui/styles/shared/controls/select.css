@@ -26,12 +26,13 @@
   font: 500 var(--font-size-control)/1.2 var(--sans);
   text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .select-trigger[data-size='lg'] {
   min-height: var(--control-height-lg);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control-lg);
+  border-radius: var(--radius-control);
   font-size: var(--font-size-control);
   font-weight: 600;
 }
@@ -74,12 +75,14 @@
 .select-list {
   position: fixed;
   z-index: 30;
+  display: grid;
+  gap: 2px;
   box-sizing: border-box;
   margin: 0;
   padding: var(--space-1);
   overflow-y: auto;
   border: 1px solid var(--border-control);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   color: var(--text-primary);
   background: var(--surface-overlay-strong);
   box-shadow: var(--glass-edge), var(--shadow-lg);
@@ -95,7 +98,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: calc(var(--radius-panel) - var(--space-1));
   font: 500 var(--font-size-control)/1.3 var(--sans);
   text-align: left;
   cursor: pointer;

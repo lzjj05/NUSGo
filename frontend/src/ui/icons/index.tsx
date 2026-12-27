@@ -1,11 +1,14 @@
 import type { ComponentProps } from 'react'
 import {
   ArrowDownUp,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
-  ArrowLeft,
   Armchair,
   Bell,
+  BellOff,
+  BellRing,
+  Bookmark,
   CakeSlice,
   Printer,
   Building2,
@@ -13,9 +16,9 @@ import {
   CircleAlert,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
+  Clock,
   CloudOff,
   Compass,
   Coffee,
@@ -31,6 +34,7 @@ import {
   ExternalLink,
   FileText,
   Flame,
+  Folder,
   Footprints,
   GripVertical,
   Info,
@@ -39,7 +43,9 @@ import {
   MapPin,
   MapPinPlus,
   LocateFixed,
+  LocateOff,
   Microwave,
+  Minus,
   Monitor,
   MoreHorizontal,
   Navigation,
@@ -58,8 +64,9 @@ import {
   Star,
   Sun,
   Toilet,
-  TreePine,
   Trash2,
+  TreePine,
+  TriangleAlert,
   Utensils,
   X,
 } from 'lucide-react'
@@ -75,14 +82,6 @@ export function ArrowDownUpIcon(props: IconProps) {
   return renderDecorativeIcon(ArrowDownUp, props)
 }
 
-export function EditIcon(props: IconProps) {
-  return renderDecorativeIcon(Pencil, props)
-}
-
-export function TrashIcon(props: IconProps) {
-  return renderDecorativeIcon(Trash2, props)
-}
-
 export function ArrowRightIcon(props: IconProps) {
   return renderDecorativeIcon(ArrowRight, props)
 }
@@ -91,8 +90,8 @@ export function ArrowUpRightIcon(props: IconProps) {
   return renderDecorativeIcon(ArrowUpRight, props)
 }
 
-export function ArrowLeftIcon(props: IconProps) {
-  return renderDecorativeIcon(ArrowLeft, props)
+export function ArrowLeftRightIcon(props: IconProps) {
+  return renderDecorativeIcon(ArrowLeftRight, props)
 }
 
 export function ArmchairIcon(props: IconProps) {
@@ -119,8 +118,24 @@ export function BellIcon(props: IconProps) {
   return renderDecorativeIcon(Bell, props)
 }
 
+export function BellOffIcon(props: IconProps) {
+  return renderDecorativeIcon(BellOff, props)
+}
+
+export function BellRingIcon(props: IconProps) {
+  return renderDecorativeIcon(BellRing, props)
+}
+
+export function BookmarkIcon(props: IconProps) {
+  return renderDecorativeIcon(Bookmark, props)
+}
+
 export function ChevronDownIcon(props: IconProps) {
   return renderDecorativeIcon(ChevronDown, props)
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return renderDecorativeIcon(ChevronLeft, props)
 }
 
 export function ChevronRightIcon(props: IconProps) {
@@ -133,6 +148,10 @@ export function CheckIcon(props: IconProps) {
 
 export function AlertCircleIcon(props: IconProps) {
   return renderDecorativeIcon(CircleAlert, props)
+}
+
+export function TriangleAlertIcon(props: IconProps) {
+  return renderDecorativeIcon(TriangleAlert, props)
 }
 
 export function CloudOffIcon(props: IconProps) {
@@ -176,10 +195,6 @@ export function CircleDotIcon(props: IconProps) {
   return renderDecorativeIcon(CircleDot, props)
 }
 
-export function CrosshairIcon(props: IconProps) {
-  return renderDecorativeIcon(Crosshair, props)
-}
-
 export function EllipsisVerticalIcon(props: IconProps) {
   return renderDecorativeIcon(EllipsisVertical, props)
 }
@@ -188,12 +203,16 @@ export function ExternalLinkIcon(props: IconProps) {
   return renderDecorativeIcon(ExternalLink, props)
 }
 
-export function GripVerticalIcon(props: IconProps) {
-  return renderDecorativeIcon(GripVertical, props)
-}
-
 export function FootprintsIcon(props: IconProps) {
   return renderDecorativeIcon(Footprints, props)
+}
+
+export function FolderIcon(props: IconProps) {
+  return renderDecorativeIcon(Folder, props)
+}
+
+export function GripVerticalIcon(props: IconProps) {
+  return renderDecorativeIcon(GripVertical, props)
 }
 
 export function LocateIcon(props: IconProps) {
@@ -206,6 +225,10 @@ export function ListFilterIcon(props: IconProps) {
 
 export function RefreshIcon(props: IconProps) {
   return renderDecorativeIcon(RotateCw, props)
+}
+
+export function CrosshairIcon(props: IconProps) {
+  return renderDecorativeIcon(Crosshair, props)
 }
 
 export function MapPinIcon(props: IconProps) {
@@ -232,27 +255,16 @@ export function NavigationIcon(props: IconProps) {
 export function PaletteIcon(props: IconProps) {
   return renderDecorativeIcon(Palette, props)
 }
-
 export function PlusIcon(props: IconProps) {
   return renderDecorativeIcon(Plus, props)
 }
 
-/** Collapse every group: the chevrons point inwards, the way the groups will. */
-export function CollapseAllIcon(props: IconProps) {
-  return renderDecorativeIcon(ChevronsDownUp, props)
-}
-
-/** Expand every group: the mirror of {@link CollapseAllIcon}. */
-export function ExpandAllIcon(props: IconProps) {
-  return renderDecorativeIcon(ChevronsUpDown, props)
+export function MinusIcon(props: IconProps) {
+  return renderDecorativeIcon(Minus, props)
 }
 
 export function RouteIcon(props: IconProps) {
   return renderDecorativeIcon(Route, props)
-}
-
-export function UndoIcon(props: IconProps) {
-  return renderDecorativeIcon(RotateCw, props)
 }
 
 export function MoonIcon(props: IconProps) {
@@ -327,7 +339,7 @@ export function FavoriteIcon({ filled, ...props }: FavoriteIconProps) {
   return renderDecorativeIcon(Star, {
     ...props,
     fill: filled ? 'currentColor' : 'none',
-    strokeWidth: 1.7,
+    strokeWidth: 2,
   })
 }
 
@@ -335,6 +347,22 @@ export function CloseIcon(props: IconProps) {
   return renderDecorativeIcon(X, props)
 }
 
+export function PencilIcon(props: IconProps) {
+  return renderDecorativeIcon(Pencil, props)
+}
+
+export function TrashIcon(props: IconProps) {
+  return renderDecorativeIcon(Trash2, props)
+}
+
 export function DownloadIcon(props: IconProps) {
   return renderDecorativeIcon(Download, props)
+}
+
+export function ClockIcon(props: IconProps) {
+  return renderDecorativeIcon(Clock, props)
+}
+
+export function LocateOffIcon(props: IconProps) {
+  return renderDecorativeIcon(LocateOff, props)
 }

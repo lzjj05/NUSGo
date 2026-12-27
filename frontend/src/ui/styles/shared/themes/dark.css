@@ -23,7 +23,8 @@
     --accent-selected: color-mix(in srgb, var(--accent) 26%, var(--surface-control));
     --surface-control-hover: color-mix(in srgb, var(--text-primary) 11%, var(--surface-control));
     --surface-warning: #3d3020;
-    --surface-segmented-control: #25324a;
+    --surface-segmented-control: #181a22;
+    --surface-segmented-control-active: #323646;
     --surface-card: #2a2c37;
     --surface-handle: #94a3b8;
     --surface-journey-step: #64748b;
@@ -41,7 +42,7 @@
     --text-warning: #fcd34d;
     --text-success-strong: #86efac;
     --text-error-strong: #fca5a5;
-    --text-favorite: #facc15;
+    --text-favorite: #f5b82e;
     --bus-stop-default-color: #94a3b8;
     --personal-waypoint-marker-blue: #5b83e6;
     --personal-waypoint-marker-red: #ed2224;
@@ -78,13 +79,32 @@
     --border-info: #2563eb;
     --border-focus: #94a3b8;
     --border-card: #363944;
+    /* Detail card refinement: softer card edge and dark-surface action/pill tokens. */
+    --detail-live-bg: #047857;
+    --detail-live-fg: #ffffff;
+    --detail-opp-bg: #252936;
+    --detail-opp-border: #343a4a;
+    --detail-opp-fg: #d5dbe6;
+    --detail-primary-bg: #2563eb;
+    --detail-primary-fg: #ffffff;
+    --detail-primary-hover: #1d4ed8;
+    --primary-action-bg: #2563eb;
+    --primary-action-fg: #ffffff;
+    --primary-action-hover: #1d4ed8;
+    --detail-secondary-bg: #30333f;
+    --detail-secondary-border: #3a4052;
+    --detail-secondary-fg: #f3f4f6;
+    --detail-secondary-hover: #393e4d;
+    /* Coordinate readout: latitude and longitude stay distinguishable in this theme. */
+    --coordinate-latitude: #93c5fd;
+    --coordinate-longitude: #fcd34d;
     /* Departure separators intentionally use the quieter subtle step in dark mode. */
     --border-divider: var(--border-subtle);
 
     --accent: #60a5fa;
     --accent-hover: #93c5fd;
     --accent-contrast: #0f172a;
-    --accent-soft: #25324a;
+    --accent-soft: #26385c;
     --focus-ring: #60a5fa;
     --focus-ring-soft: rgb(96 165 250 / 45%);
     --focus-ring-strong: rgb(96 165 250 / 55%);

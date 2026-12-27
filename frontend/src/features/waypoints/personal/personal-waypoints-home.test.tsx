@@ -3,7 +3,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PersonalWaypoint } from '../../../domain/waypoints/personal/personal-waypoint'
 import type { PersonalWaypointStoreReadResult } from '../../../domain/waypoints/personal/personal-waypoint-store'
 import { PersonalWaypointsHome } from './personal-waypoints-home'
@@ -28,7 +28,7 @@ const readyResult: PersonalWaypointStoreReadResult = {
 
 const noop = () => undefined
 const waypointHomeCallbacks = {
-  onOpenDetails: noop,
+  onFocusWaypoint: noop,
   categoryOptions: [],
   hiddenCategories: [],
   draftHiddenCategories: [],
@@ -49,7 +49,6 @@ function StatefulPersonalWaypointsHome() {
       {...waypointHomeCallbacks}
       readResult={readResult}
       status={null}
-      onAdd={() => undefined}
       editing
       onRemove={(waypointId) => setReadResult((current) => {
         if (current.kind !== 'ready') return current
@@ -58,10 +57,7 @@ function StatefulPersonalWaypointsHome() {
           waypoints: current.waypoints.filter(({ id }) => id !== waypointId),
         }
       })}
-      onMove={() => undefined}
-      onReorder={() => undefined}
-      onConfirmEdits={() => undefined}
-      onCancelEdits={() => undefined}
+      onMove={() => true}
       onResetUnreadableData={() => undefined}
       onDiscardRejectedRecords={() => undefined}
       categoryOptions={[{ category: 'Rest spot', waypointCount: 1 }]}
@@ -72,14 +68,7 @@ function StatefulPersonalWaypointsHome() {
   )
 }
 
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
-
-beforeEach(() => {
-  window.localStorage.clear()
-})
+afterEach(cleanup)
 
 describe('PersonalWaypointsHome', () => {
   it('keeps the panel concise and announces edit mode without visible instructions', async () => {
@@ -87,12 +76,8 @@ describe('PersonalWaypointsHome', () => {
       ...waypointHomeCallbacks,
       readResult: readyResult,
       status: 'Waypoint order saved.',
-      onAdd: () => undefined,
       onRemove: () => undefined,
-      onMove: () => undefined,
-  onReorder: () => undefined,
-  onConfirmEdits: () => undefined,
-  onCancelEdits: () => undefined,
+      onMove: () => true,
       onResetUnreadableData: () => undefined,
       onDiscardRejectedRecords: () => undefined,
       categoryOptions: [{ category: 'Rest spot', waypointCount: 1 }],
@@ -102,10 +87,9 @@ describe('PersonalWaypointsHome', () => {
     }
     const view = render(<PersonalWaypointsHome {...props} editing={false} />)
 
-    // The collection has no standing explanatory copy. These sentences DO exist elsewhere in the
-    // feature, so the assertion is meaningful: it fails if either is moved onto this screen.
-    expect(screen.queryByText('This waypoint will be saved in this browser.')).toBeNull()
-    expect(screen.queryByText(/saved in this browser/i)).toBeNull()
+    expect(screen.queryByText('Personal Waypoints are saved in this browser profile.')).toBeNull()
+    expect(screen.queryByText('Choose which categories appear on the map.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add waypoint' })).toBeNull()
 
     view.rerender(<PersonalWaypointsHome {...props} editing />)
     await waitFor(() => {
@@ -125,13 +109,9 @@ describe('PersonalWaypointsHome', () => {
         {...waypointHomeCallbacks}
         readResult={{ ...readyResult, waypoints: [waypoint, secondWaypoint] }}
         status={null}
-        onAdd={() => undefined}
         editing={false}
         onRemove={() => undefined}
-        onMove={() => undefined}
-        onReorder={() => undefined}
-        onConfirmEdits={() => undefined}
-        onCancelEdits={() => undefined}
+        onMove={() => true}
         onResetUnreadableData={() => undefined}
         onDiscardRejectedRecords={() => undefined}
         categoryOptions={[
@@ -147,89 +127,100 @@ describe('PersonalWaypointsHome', () => {
       />,
     )
 
-    // Food & drink is hidden, so its checkbox is unchecked: checked means shown on the map.
-    const foodToggle = screen.getByRole('checkbox', { name: 'Show Food & drink on the map' }) as HTMLInputElement
-    expect(foodToggle.checked).toBe(false)
-    // Group headings stay readable while the category visibility panel is open; that panel renders
-    // its own category labels, so the headings are selected through the shared header toggles.
-    const headingLabels = [...document.querySelectorAll('.disclosure-header-toggle')]
-      .map((element) => element.getAttribute('aria-label'))
-    expect(headingLabels).toEqual(['Expand Food & drink', 'Expand Rest spot'])
+    expect(screen.getByRole('button', { name: 'Filter categories' })).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Show Food & drink markers' }) as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByText('Cafe')).toBeTruthy()
+    expect(screen.getByText('Quiet bench')).toBeTruthy()
 
-    await user.click(foodToggle)
+    await user.click(screen.getByRole('checkbox', { name: 'Show Food & drink markers' }))
     expect(onSetCategoryVisible).toHaveBeenCalledWith('Food & drink', true)
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     expect(onClearCategoryVisibilityChanges).toHaveBeenCalledWith(['Food & drink', 'Rest spot'])
   })
 
-  it('opens place details from the row and expands a group in place', async () => {
+  it('shows a place on the map from its flat row and offers Directions separately', async () => {
     const user = userEvent.setup()
-    const onOpenDetails = vi.fn()
+    const onFocusWaypoint = vi.fn()
+    const onDirectionsWaypoint = vi.fn()
     render(
       <PersonalWaypointsHome
         {...waypointHomeCallbacks}
         readResult={readyResult}
         status={null}
-        onAdd={() => undefined}
-        onOpenDetails={onOpenDetails}
+        onFocusWaypoint={onFocusWaypoint}
+        onDirectionsWaypoint={onDirectionsWaypoint}
         editing={false}
         onRemove={() => undefined}
-        onMove={() => undefined}
-        onReorder={() => undefined}
-        onConfirmEdits={() => undefined}
-        onCancelEdits={() => undefined}
+        onMove={() => true}
         onResetUnreadableData={() => undefined}
         onDiscardRejectedRecords={() => undefined}
         categoryOptions={[{ category: 'Rest spot', waypointCount: 1 }]}
       />,
     )
 
-    expect(screen.getByRole('button', { name: /Categories.*1 of 1 shown/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Filter categories' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Rest spot (1)' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Categories.*shown/ })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'All places 1' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Edit Quiet bench, Rest spot' })).toBeNull()
 
-    // The heading only discloses the group. Nothing outside the list can be opened from it.
-    await user.click(screen.getByRole('button', { name: 'Expand Rest spot' }))
-    expect(screen.getByRole('button', { name: 'Collapse Rest spot' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add waypoint' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Saved places' })).toBeTruthy()
-
-    const rowButton = screen.getByRole('button', { name: 'Open Quiet bench details' })
-    await user.click(rowButton)
-    expect(onOpenDetails).toHaveBeenCalledWith(waypoint, rowButton)
+    await user.click(screen.getByRole('button', { name: 'Show Quiet bench, Rest spot on map' }))
+    expect(onFocusWaypoint).toHaveBeenCalledWith(waypoint)
+    await user.click(screen.getByRole('button', { name: 'Directions to Quiet bench, Rest spot' }))
+    expect(onDirectionsWaypoint).toHaveBeenCalledWith(waypoint)
   })
 
-  it('always shows the whole grouped collection with Add waypoint available', () => {
+  it('filters saved places with category chips without a category drill-down view', async () => {
+    const user = userEvent.setup()
+    const secondWaypoint = { ...waypoint, id: '00000000-0000-4000-8000-000000000002', name: 'Cafe', category: 'Food & drink' }
+    render(
+      <PersonalWaypointsHome
+        {...waypointHomeCallbacks}
+        readResult={{ ...readyResult, waypoints: [waypoint, secondWaypoint] }}
+        status={null}
+        editing={false}
+        onRemove={() => undefined}
+        onMove={() => true}
+        onResetUnreadableData={() => undefined}
+        onDiscardRejectedRecords={() => undefined}
+        categoryOptions={[
+          { category: 'Food & drink', waypointCount: 1 },
+          { category: 'Rest spot', waypointCount: 1 },
+        ]}
+      />,
+    )
+
+    expect(screen.getByRole('region', { name: 'Saved places' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Rest spot (1)' }))
+    expect(screen.getByText('Quiet bench')).toBeTruthy()
+    expect(screen.queryByText('Cafe')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back to categories' })).toBeNull()
+  })
+
+  it('shows row distances when a distance reference is available', () => {
     render(
       <PersonalWaypointsHome
         {...waypointHomeCallbacks}
         readResult={readyResult}
         status={null}
-        onAdd={() => undefined}
         editing={false}
         onRemove={() => undefined}
-        onMove={() => undefined}
-        onReorder={() => undefined}
-        onConfirmEdits={() => undefined}
-        onCancelEdits={() => undefined}
+        onMove={() => true}
         onResetUnreadableData={() => undefined}
         onDiscardRejectedRecords={() => undefined}
         categoryOptions={[{ category: 'Rest spot', waypointCount: 1 }]}
+        distanceReference={{ longitude: 103.78, latitude: 1.30 }}
       />,
     )
 
-    // There is no category screen any more: the one list is the All-places list.
-    expect(screen.getByRole('button', { name: 'Add waypoint' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Saved places' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Back to categories' })).toBeNull()
-    expect(screen.queryByRole('region', { name: /Saved places in/ })).toBeNull()
+    expect(screen.getByText('1.1 km')).toBeTruthy()
   })
 
   it('restores focus to the page empty state when the last waypoint is removed', async () => {
     const user = userEvent.setup()
     render(<StatefulPersonalWaypointsHome />)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Quiet bench' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Quiet bench, Rest spot' }))
 
     const emptyState = screen.getByText('No saved waypoints yet. Add a waypoint to start your list.')
     expect(document.activeElement).toBe(emptyState)
@@ -251,13 +242,9 @@ describe('PersonalWaypointsHome', () => {
         {...waypointHomeCallbacks}
         readResult={recoveryResult}
         status={null}
-        onAdd={() => undefined}
         editing={false}
         onRemove={() => undefined}
-        onMove={() => undefined}
-        onReorder={() => undefined}
-        onConfirmEdits={() => undefined}
-        onCancelEdits={() => undefined}
+        onMove={() => true}
         onResetUnreadableData={onResetUnreadableData}
         onDiscardRejectedRecords={() => undefined}
       />,
@@ -287,13 +274,9 @@ describe('PersonalWaypointsHome', () => {
           rejectedRecords: { count: 2, issues: [] },
         }}
         status={null}
-        onAdd={() => undefined}
         editing={false}
         onRemove={() => undefined}
-        onMove={() => undefined}
-        onReorder={() => undefined}
-        onConfirmEdits={() => undefined}
-        onCancelEdits={() => undefined}
+        onMove={() => true}
         onResetUnreadableData={() => undefined}
         onDiscardRejectedRecords={onDiscardRejectedRecords}
       />,
