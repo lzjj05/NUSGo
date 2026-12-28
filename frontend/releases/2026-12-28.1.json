@@ -1,0 +1,26 @@
+{
+  "id": "2026-12-28.1",
+  "title": "Community Waypoints, alerts and a refreshed look",
+  "sections": {
+    "Added": [
+      "Community Waypoints: find reviewed water coolers, printing and photocopying spots, toilets and vending machines on the map, filter by category and open their details.",
+      "Suggest a waypoint or a correction from Community Waypoints; suggestions are reviewed before they appear.",
+      "Download the approved Community Waypoints data as GeoJSON from Settings.",
+      "Opt-in bus alerts in Settings for shuttle delays, pauses and NUS service announcements.",
+      "Alight reminders on stop details: one alert 1, 2 or 3 minutes before a chosen route arrives.",
+      "NUS eateries in Find venue: canteens, restaurants, and drinks and snacks, listed alongside rooms and buildings.",
+      "Send feedback from About in Settings, which now opens the NUSGo feedback form, with a new Source code row."
+    ],
+    "Improved": [
+      "Explore opens on Bus routes, and the view you pick yourself is kept when you switch tabs or screen sizes.",
+      "Short landscape screens use the desktop-style side panel so the map stays in view.",
+      "The map keeps its basemap style, tiles and symbols on the device, so a stale cache or a brief network failure no longer leaves it blank.",
+      "Settings, the Community Waypoint form and stop and venue details were redesigned, with floor search on mobile and a consistent look across controls, cards and themes.",
+      "Food places are now their own venue type in Find venue and Plan, with matching names and icons."
+    ],
+    "Fixed": [
+      "Bus arrival timings no longer stay stale after going back to the app or resuming the page, and hidden tabs stop polling.",
+      "The More sheet's sub-pages keep their drag handle and hide their content when collapsed."
+    ]
+  }
+}
