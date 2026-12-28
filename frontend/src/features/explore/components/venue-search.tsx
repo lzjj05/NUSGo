@@ -12,9 +12,10 @@ import type { BuildingVenueLinks } from '../../../domain/venue/building-links'
 import type { TransitIndex } from '../../../domain/transit'
 import type { TransitStop } from '@nusgo/shared/transit/types'
 import type { VenueMap } from '@nusgo/shared/venue/types'
-import { BuildingIcon, BusIcon, RoomIcon, SearchIcon, UtensilsIcon } from '../../../ui/icons'
+import { BuildingIcon, BusIcon, CloudOffIcon, RoomIcon, SearchIcon, UtensilsIcon } from '../../../ui/icons'
 import { Button } from '../../../ui/button'
 import { Chip } from '../../../ui/chip'
+import { Notice } from '../../../ui/notice'
 import { ScrollArea } from '../../../ui/scroll-area'
 import { SearchField } from '../../../ui/search-field'
 import { SkeletonRows } from '../../../ui/skeleton'
@@ -213,9 +214,14 @@ export function VenueSearch({
             <SkeletonRows variant="result" count={5} />
           </ScrollArea>
         ) : !venues || searchState.failed ? (
-          <p className="recipe-status-row explore-content-status" role="status" aria-live="polite">
-            Find venue is unavailable right now. Bus route browsing is still available.
-          </p>
+          <Notice
+            className="explore-content-status"
+            tone="warning"
+            role="status"
+            icon={<CloudOffIcon size={16} />}
+            label="Find venue unavailable"
+            detail="Bus routes still available."
+          />
         ) : showResults ? (
           <ScrollArea
             className="navigation-panel-scroll-content explore-content-results"
@@ -225,8 +231,9 @@ export function VenueSearch({
             {searchState.results.length > 0 ? (
               searchState.results.map(renderResult)
             ) : (
-              <p className="recipe-status-row explore-content-status" role="status" aria-live="polite">
-                {activeLabel ? `No ${activeLabel.toLocaleLowerCase()} available.` : 'No matching venues or bus stops.'}
+              <p className="status-line explore-content-status" role="status" aria-live="polite">
+                <span className="status-icon" aria-hidden="true"><SearchIcon size={16} /></span>
+                <span>{activeLabel ? `No ${activeLabel.toLocaleLowerCase()} available` : 'No matching places'}</span>
               </p>
             )}
           </ScrollArea>

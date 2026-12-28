@@ -12,7 +12,9 @@ import type { BuildingIndex } from '../../../domain/venue/building-index'
 import type { PersonalWaypoint } from '../../../domain/waypoints/personal/personal-waypoint'
 import { Button, IconButton } from '../../../ui/button'
 import { Chip } from '../../../ui/chip'
+import { EmptyState } from '../../../ui/empty-state'
 import { CircleDotIcon, CloseIcon, LocateIcon, MapPinIcon, RefreshIcon, SearchIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import { PanelHeader } from '../../../ui/panel-header'
 import { EndpointKindIcon } from './plan-endpoint-display'
 import { getEndpointKindLabel } from './plan-endpoint-labels'
@@ -229,10 +231,13 @@ export function PlanLocationSearch({
         {searchStatus}
       </p>
       {role === 'origin' && originLocationRequest.error && (
-        <p className="recipe-error-banner plan-trip-location-status" role="alert">
-          <TriangleAlertIcon size={16} aria-hidden="true" />
-          <span>{originLocationRequest.error}</span>
-        </p>
+        <Notice
+          className="plan-trip-location-status"
+          tone="error"
+          role="alert"
+          icon={<TriangleAlertIcon size={16} />}
+          label={originLocationRequest.error}
+        />
       )}
       {otherEndpointLabel && (
         // The other end of the trip, so the search never loses sight of what it is for.
@@ -287,10 +292,11 @@ export function PlanLocationSearch({
               </Fragment>
             ))
           ) : (
-            <div className="plan-search-empty">
-              <p className="plan-search-empty-title">No matches for “{searchQuery.trim()}”</p>
-              <p>Try a Personal Waypoint name or category, building, room or bus stop.</p>
-            </div>
+            <EmptyState
+              className="plan-search-empty"
+              icon={<SearchIcon size={16} />}
+              label={`No matches for “${searchQuery.trim()}”`}
+            />
           )}
         </div>
       )}

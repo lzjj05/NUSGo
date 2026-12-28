@@ -362,10 +362,9 @@ function BuildingField({
                 {secondary && <span>{secondary}</span>}
               </span>
             </div>
-          }) : <div className="community-waypoint-building-empty">
-            {value.trim()
-              ? 'No matching buildings. You can keep your text.'
-              : 'Search for a building or landmark.'}
+          }) : <div className="status-line community-waypoint-building-empty">
+            <span className="status-icon" aria-hidden="true"><SearchIcon size={16} /></span>
+            <span>{value.trim() ? 'No matching buildings' : 'Search for a building or landmark'}</span>
           </div>}
         </div>, document.body)}
       </div>

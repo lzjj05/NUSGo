@@ -182,6 +182,6 @@ describe('ExploreContent labelled building groups', () => {
     expect(markup).toContain('class="select-trigger-value" id=')
     expect(markup).toContain('>All buildings</span>')
     expect(markup).not.toContain('role="listbox"')
-    expect(markup).toContain('Rooms and facilities are not added yet.')
+    expect(markup).toContain('Rooms not added yet')
   })
 })

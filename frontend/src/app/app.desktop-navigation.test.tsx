@@ -1977,7 +1977,7 @@ describe('More surface', () => {
     expect(confirm).toHaveBeenCalledWith(
       'Clear all personal waypoints, including places hidden by filters?',
     )
-    await waitFor(() => expect(screen.getByText('No saved waypoints yet. Add a waypoint to start your list.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('No saved waypoints')).toBeTruthy())
 
     await user.click(screen.getByRole('button', { name: 'Add waypoint' }))
     await user.type(screen.getByLabelText('Name'), 'Coffee stop')
@@ -2024,7 +2024,7 @@ describe('More surface', () => {
     await user.click(screen.getByRole('button', { name: 'My waypoints' }))
     expect(screen.getByRole('button', { name: 'Add waypoint' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('button', { name: 'Back to previous view' })).toBe(document.activeElement)
-    expect(screen.getByText('Saved waypoint data needs recovery. It has been left untouched.').textContent).toContain('needs recovery')
+    expect(screen.getByText('Saved data needs recovery').textContent).toContain('needs recovery')
     expect(localStorage.getItem('navus:personal-waypoints:v1')).toBe('{broken')
   })
 
@@ -2236,7 +2236,7 @@ describe('More surface', () => {
       .toEqual([]))
 
     expect(screen.getByRole('heading', { name: 'Favourites' })).toBeTruthy()
-    expect(screen.getByText('No favourites yet.')).toBeTruthy()
+    expect(screen.getByText('No favourites yet')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Manage in Stops' })).toBeNull()
   })
 

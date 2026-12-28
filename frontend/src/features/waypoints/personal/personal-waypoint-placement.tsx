@@ -4,7 +4,8 @@ import { Input } from '@base-ui/react/input'
 import { parseCoordinateInput } from '../../../domain/waypoints/parse-coordinate-input'
 import type { WaypointCoordinate } from '@nusgo/shared/waypoints/waypoint'
 import { Button, IconButton } from '../../../ui/button'
-import { CheckIcon, CloseIcon, CompassIcon, LocateIcon, MapPinIcon, PencilIcon } from '../../../ui/icons'
+import { CheckIcon, CloseIcon, CompassIcon, LocateIcon, MapPinIcon, PencilIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import { getIsMobileViewport } from '../../../ui/mobile/mobile-viewport'
 
 function formatCoordinateParts(value: number, positive: string, negative: string): {
@@ -36,7 +37,7 @@ function CoordinateReadout({ coordinate }: { readonly coordinate: WaypointCoordi
   )
 }
 
-const OUTSIDE_SINGAPORE_NOTE = 'This point is outside Singapore. Check latitude comes first.'
+const OUTSIDE_SINGAPORE_NOTE = 'Outside Singapore'
 
 export function PersonalWaypointPlacement({
   coordinate,
@@ -198,8 +199,21 @@ export function PersonalWaypointPlacement({
           onClick={editing ? closeEdit : openEdit}
         />
       </div>
-      {error && <p id="personal-waypoint-coordinate-error" className="personal-waypoint-error" role="alert">{error}</p>}
-      <p className="personal-waypoint-coordinate-note" role="status">{visibleWarning}</p>
+      {error && <Notice
+        id="personal-waypoint-coordinate-error"
+        className="personal-waypoint-error"
+        tone="error"
+        role="alert"
+        icon={<TriangleAlertIcon size={16} />}
+        label={error}
+      />}
+      <Notice
+        className="personal-waypoint-coordinate-note"
+        tone="warning"
+        role="status"
+        icon={<TriangleAlertIcon size={16} />}
+        label={visibleWarning}
+      />
       <div className="personal-waypoint-placement-location-actions">
         <Button
           className="personal-waypoint-source-action"

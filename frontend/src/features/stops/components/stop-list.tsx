@@ -1,4 +1,5 @@
 import { Button, IconButton } from '../../../ui/button'
+import { EmptyState } from '../../../ui/empty-state'
 import { CloseIcon, FavoriteIcon, BusIcon, LocateOffIcon } from '../../../ui/icons'
 import { SkeletonRows } from '../../../ui/skeleton'
 import type { StopListEntry } from '../data/stop-list-data'
@@ -81,7 +82,7 @@ export function StopList({
       ) : selectedStopList === 'favourites' ? (
         <div className="stops-empty stops-list-region navigation-panel-scroll-content stops-empty--favourites">
           <FavoriteIcon filled={false} className="stops-empty-icon" />
-          <p>No favourites? Use the Star icon to favourite stops.</p>
+          <p>No favourites yet</p>
           <Button
             variant="secondary"
             label="Browse stops"
@@ -90,9 +91,11 @@ export function StopList({
           />
         </div>
       ) : (
-        <p className="stops-empty stops-list-region">
-          No stops available.
-        </p>
+        <EmptyState
+          className="stops-empty-state stops-list-region"
+          icon={<BusIcon size={16} />}
+          label="No stops nearby"
+        />
       )}
     </>
   )

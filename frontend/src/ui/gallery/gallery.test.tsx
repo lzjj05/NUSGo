@@ -51,6 +51,11 @@ describe('controls gallery', () => {
     expect(within(pills).getByText('Success').getAttribute('data-tone')).toBe('success')
     expect(within(screen.getByRole('region', { name: 'Select' })).getByRole('button').getAttribute('aria-haspopup'))
       .toBe('listbox')
+    const messages = screen.getByRole('region', { name: 'Messages' })
+    expect(within(messages).getByText('No matches for “Library”').closest('.recipe-empty-state')).toBeTruthy()
+    expect(within(messages).getByText('Allow in browser settings.').closest('.recipe-notice--neutral')).toBeTruthy()
+    expect(within(messages).getByText('Test times, not live arrivals.').closest('.recipe-notice--warning')).toBeTruthy()
+    expect(within(messages).getByText('Community Waypoints couldn’t load').closest('.recipe-notice--error')).toBeTruthy()
   })
 
   it('applies the panel theme through the existing data-theme mechanism', () => {

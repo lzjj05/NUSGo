@@ -222,7 +222,7 @@ describe('PersonalWaypointsHome', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove Quiet bench, Rest spot' }))
 
-    const emptyState = screen.getByText('No saved waypoints yet. Add a waypoint to start your list.')
+    const emptyState = screen.getByText('No saved waypoints').closest('.recipe-empty-state')
     expect(document.activeElement).toBe(emptyState)
     expect(screen.queryByRole('heading', { name: 'All places 0' })).toBeNull()
   })

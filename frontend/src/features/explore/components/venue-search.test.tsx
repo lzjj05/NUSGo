@@ -196,7 +196,8 @@ describe('VenueSearch', () => {
     expect(screen.queryByRole('group', { name: 'Browse by kind' })).toBeNull()
 
     rerender(<VenueSearch {...baseProps} venues={null} loading={false} />)
-    expect(screen.getByText('Find venue is unavailable right now. Bus route browsing is still available.')).toBeTruthy()
+    expect(screen.getByText('Find venue unavailable')).toBeTruthy()
+    expect(screen.getByText('Bus routes still available.')).toBeTruthy()
     expect(container.querySelector('.ui-skeleton-list--result')).toBeNull()
   })
 })

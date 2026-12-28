@@ -6,7 +6,8 @@ import type { JourneyNoPathReason, ScoredPathCandidate } from '@nusgo/shared/rou
 import type { BuildingIndex } from '../../../domain/venue/building-index'
 import type { VenueMap } from '@nusgo/shared/venue/types'
 import type { TripRequest } from '../../../domain/trip/types'
-import { BuildingIcon, BusIcon, FootprintsIcon, MapPinIcon, RoomIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { BuildingIcon, BusIcon, FootprintsIcon, MapPinIcon, RefreshIcon, RoomIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import { VenueIcon } from '../../../ui/venue-icon'
 import { getFoodTypeLabel } from '../../../domain/venue/food'
 import { DisclosureChevron } from '../../../ui/disclosure-chevron'
@@ -234,19 +235,26 @@ function JourneyErrorBanner({
   readonly title?: string
 }) {
   return (
-    <p className="recipe-error-banner journey-error" role="alert" title={title}>
-      <TriangleAlertIcon size={16} aria-hidden="true" />
-      <span className="journey-error-copy">
-        <span className="journey-error-label">{label}</span>
-        {detail && <span className="journey-error-detail">{detail}</span>}
-      </span>
-    </p>
+    <Notice
+      className="journey-error"
+      tone="error"
+      role="alert"
+      title={title}
+      icon={<TriangleAlertIcon size={16} />}
+      label={label}
+      detail={detail}
+    />
   )
 }
 
 function renderJourneyStatus(state: JourneyResultsState) {
   if (state.status === 'loading') {
-    return <p className="recipe-status-row journey-status" role="status" aria-live="polite">Calculating journey…</p>
+    return (
+      <p className="status-line journey-status" role="status" aria-live="polite">
+        <span className="status-icon" aria-hidden="true"><RefreshIcon className="status-spinner" size={16} /></span>
+        <span>Calculating journey…</span>
+      </p>
+    )
   }
   if (state.status === 'no-route') {
     const { label, detail } = getNoPathCopy(state.noPathReason, state.nextStartLabel)

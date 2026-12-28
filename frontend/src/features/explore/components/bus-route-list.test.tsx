@@ -398,7 +398,7 @@ describe('BusRouteList', () => {
     const status = screen.getByText('Loading bus routes…')
     expect(status.getAttribute('role')).toBe('status')
     expect(status.classList.contains('visually-hidden')).toBe(true)
-    expect(screen.queryByText('Bus route data is unavailable.')).toBeNull()
+    expect(screen.queryByText('Bus route data unavailable')).toBeNull()
   })
 
   it('shows the unavailable status instead of a loading skeleton after route loading ends without data', () => {
@@ -411,7 +411,7 @@ describe('BusRouteList', () => {
       />,
     )
 
-    expect(screen.getByText('Bus route data is unavailable.')).toBeTruthy()
+    expect(screen.getByText('Bus route data unavailable')).toBeTruthy()
     expect(screen.queryByText('Loading bus routes…')).toBeNull()
   })
 })

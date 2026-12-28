@@ -4,6 +4,8 @@ import { EMPTY_BUILDING_INDEX, type BuildingIndex } from '../../domain/venue/bui
 import { linkVenuesToBuildings } from '../../domain/venue/building-links'
 import type { ExploreSearchKind } from '../../domain/venue/explore-search'
 import type { TransitIndex } from '../../domain/transit'
+import { Notice } from '../../ui/notice.tsx'
+import { CloudOffIcon } from '../../ui/icons'
 import { SegmentedControl } from '../../ui/segmented-control.tsx'
 import type { MobileSheetDetent } from '../../ui/mobile/mobile-sheet/mobile-sheet-detent.ts'
 import type { ExplorePanelFocusBindings } from './hooks/use-explore-panel-focus.ts'
@@ -260,16 +262,17 @@ export function ExploreContent({
           </div>
         )}
         {explorePanelStatus && (
-          <p
-            className={`navigation-panel-content recipe-status-row explore-content-status explore-content-status-${explorePanelStatus.kind}${
+          <Notice
+            className={`navigation-panel-content explore-content-status explore-content-status-${explorePanelStatus.kind}${
               explorePanelStatus.kind === 'loading' ? ' visually-hidden' : ''
             }`}
+            tone={explorePanelStatus.kind === 'failure' ? 'error' : 'neutral'}
             role="status"
             aria-live={explorePanelStatus.kind === 'failure' ? 'assertive' : 'polite'}
-            aria-atomic="true"
-          >
-            {explorePanelStatus.message}
-          </p>
+            aria-atomic
+            icon={explorePanelStatus.kind === 'failure' ? <CloudOffIcon size={16} /> : null}
+            label={explorePanelStatus.message}
+          />
         )}
         {minimized && explorePanelStatus?.kind === 'failure' && (
           <span

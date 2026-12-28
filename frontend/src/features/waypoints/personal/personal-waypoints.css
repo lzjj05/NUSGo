@@ -1,22 +1,6 @@
 .personal-waypoints-home { display: grid; gap: var(--space-2); text-align: left; }
 .personal-waypoint-form { display: grid; gap: var(--space-3); text-align: left; }
 
-.personal-waypoints-home > p,
-.personal-waypoint-form > p,
-.personal-waypoint-empty { color: var(--text-secondary); }
-
-.personal-waypoints-status {
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.personal-waypoints-status-problem { color: var(--status-error); }
-
-.personal-waypoints-limit {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
 .personal-waypoint-details {
   display: grid;
   gap: var(--space-4);
@@ -128,16 +112,6 @@
   flex: 0 0 18px;
 }
 
-.personal-waypoint-details-status {
-  margin: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-card);
-  color: var(--text-warning);
-  background: var(--surface-warning);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
-}
-
 .personal-waypoint-details-actions {
   display: grid;
   gap: var(--space-1);
@@ -214,9 +188,6 @@
 
 .personal-waypoint-list-filter-note {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
-  line-height: 1.35;
 }
 
 .personal-waypoint-list-rows {
@@ -362,16 +333,6 @@
 .personal-waypoint-list-actions-menu .menu-item {
   border-radius: calc(var(--radius-panel) - var(--space-1));
 }
-
-.personal-waypoint-list-empty {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  color: var(--text-secondary);
-}
-
-.personal-waypoint-list-empty p { margin: 0; }
 
 .personal-waypoint-field {
   --personal-waypoint-control-height: 48px;
@@ -539,7 +500,6 @@
 
 .personal-waypoint-category-empty {
   padding: var(--space-3);
-  color: var(--text-secondary);
 }
 
 .personal-waypoint-edit-conflict {
@@ -562,7 +522,6 @@
 .personal-waypoint-edit-conflict dl > div { display: grid; gap: var(--space-1); }
 .personal-waypoint-edit-conflict dt { font-size: var(--font-size-xs); font-weight: 600; }
 .personal-waypoint-edit-conflict dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
-.personal-waypoint-error { color: var(--text-error-strong); font-size: var(--font-size-sm); }
 .personal-waypoint-location {
   display: grid;
   gap: var(--space-2);
@@ -624,8 +583,6 @@
 }
 .personal-waypoint-save-note {
   margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
 }
 
 .personal-waypoint-appearance {
@@ -1127,12 +1084,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 .personal-waypoint-coordinate-field { min-width: 0; }
-.personal-waypoint-coordinate-note {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
-}
 .personal-waypoint-coordinate-note:not(:empty) { margin-top: var(--space-2); }
 .personal-waypoint-location-group > .personal-waypoint-error { margin: var(--space-2) 0 0; }
 .personal-waypoint-placement-location-actions {

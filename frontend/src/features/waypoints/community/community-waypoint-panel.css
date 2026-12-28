@@ -27,8 +27,7 @@
   display: none;
 }
 
-.community-waypoint-status,
-.community-waypoint-load-error p {
+.community-waypoint-status {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
@@ -338,12 +337,6 @@
 }
 
 .community-waypoint-correction-action {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-}
-
-.community-waypoint-load-error {
   display: grid;
   justify-items: start;
   gap: var(--space-2);

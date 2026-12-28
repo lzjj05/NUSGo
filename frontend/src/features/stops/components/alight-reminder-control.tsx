@@ -4,6 +4,7 @@ import type { PushReminderLeadTimeSeconds } from '@nusgo/shared/push/reminders'
 import { DEFAULT_PUSH_REMINDER_LEAD_TIME_SECONDS } from '@nusgo/shared/push/reminders'
 import { Button } from '../../../ui/button'
 import { BellIcon, BellOffIcon, BellRingIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import { RouteChip } from '../../../ui/route-chip'
 import type { PushAvailability, PushPermission, ReminderState } from '../../../domain/push/push-notifications'
 
@@ -49,7 +50,7 @@ function unavailableStatus(
   if (permission === 'denied') {
     return {
       label: 'Notifications are off',
-      detail: 'Turn them on in browser settings.',
+      detail: 'Allow in browser settings.',
       icon: <BellOffIcon size={16} />,
     }
   }
@@ -58,14 +59,13 @@ function unavailableStatus(
 
 function ReminderError({ message }: { readonly message: string }) {
   return (
-    <p className="recipe-error-banner stop-reminder-error" role="alert">
-      {message ? (
-        <>
-          <TriangleAlertIcon size={16} />
-          <span>{message}</span>
-        </>
-      ) : null}
-    </p>
+    <Notice
+      className="stop-reminder-error"
+      tone="error"
+      role="alert"
+      icon={<TriangleAlertIcon size={16} />}
+      label={message}
+    />
   )
 }
 
@@ -86,7 +86,7 @@ export function AlightReminderControl({
   const options = [...new Map(routes.map((route) => [route.routeId, route])).values()]
   const [optionsOpen, setOptionsOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const blockedBannerRef = useRef<HTMLDivElement>(null)
+  const blockedBannerRef = useRef<HTMLParagraphElement>(null)
 
   const blocked = unavailableStatus(reminder.availability, reminder.permission)
   const wasBlockedRef = useRef(blocked !== null)
@@ -201,18 +201,15 @@ export function AlightReminderControl({
   return (
     <div className="stop-reminder">
       {blocked ? (
-        <div
+        <Notice
           ref={blockedBannerRef}
           className="stop-reminder--status"
           role="status"
           tabIndex={-1}
-        >
-          <span className="stop-reminder-status-icon" aria-hidden="true">{blocked.icon}</span>
-          <div className="stop-reminder-status-copy">
-            <p className="stop-reminder-status-label">{blocked.label}</p>
-            <p className="stop-reminder-status-detail">{blocked.detail}</p>
-          </div>
-        </div>
+          icon={blocked.icon}
+          label={blocked.label}
+          detail={blocked.detail}
+        />
       ) : (
         <>
           <div className="stop-reminder-row recipe-detail-action-slot">{reminderAction}</div>

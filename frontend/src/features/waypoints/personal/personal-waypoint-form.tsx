@@ -12,7 +12,8 @@ import {
   type PersonalWaypointValidationIssue,
 } from '../../../domain/waypoints/personal/personal-waypoint'
 import { Button } from '../../../ui/button'
-import { AlertCircleIcon, ChevronDownIcon, LocateIcon } from '../../../ui/icons'
+import { AlertCircleIcon, ChevronDownIcon, InfoIcon, LocateIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import { PersonalWaypointAppearanceFields } from './components/personal-waypoint-appearance-fields'
 import { PersonalWaypointSummary } from './components/personal-waypoint-summary'
 
@@ -147,7 +148,7 @@ export function PersonalWaypointForm({
           <Autocomplete.Positioner className="personal-waypoint-category-positioner" sideOffset={4}>
             <Autocomplete.Popup className="personal-waypoint-category-popup">
               <Autocomplete.Empty>
-                <div className="personal-waypoint-category-empty">No matches</div>
+                <div className="personal-waypoint-category-empty">No matching categories</div>
               </Autocomplete.Empty>
               <Autocomplete.List className="personal-waypoint-category-list">
                 {(category: string) => <Autocomplete.Item
@@ -218,8 +219,16 @@ export function PersonalWaypointForm({
         <p>Choose “Replace saved version” only if you want this draft to overwrite the latest values.</p>
       </> : <p>This waypoint was removed in another tab. Your draft is still here, but it cannot replace a deleted waypoint.</p>}
     </section>}
-    <p className="personal-waypoint-save-note">Saved in this browser.</p>
-    {status && status !== validationSummary && <p className="personal-waypoint-error">{status}</p>}
+    <p className="status-line personal-waypoint-save-note">
+      <InfoIcon size={16} aria-hidden="true" />
+      <span>Saved in this browser</span>
+    </p>
+    {status && status !== validationSummary && <Notice
+      className="personal-waypoint-error"
+      tone="error"
+      icon={<TriangleAlertIcon size={16} />}
+      label={status}
+    />}
     <div className="personal-waypoint-actions">
       <Button label="Cancel" onClick={onCancel} />
       <Button

@@ -181,8 +181,8 @@ describe('ExploreContent', () => {
     const state = { ...createInitialExploreState(), mode: 'venue-search' as const, query: 'broken' }
 
     expect(() => renderPanel(state, malformedVenues)).not.toThrow()
-    expect(renderPanel(state, malformedVenues)).toContain(
-      'Find venue is unavailable right now. Bus route browsing is still available.',
-    )
+    const markup = renderPanel(state, malformedVenues)
+    expect(markup).toContain('Find venue unavailable')
+    expect(markup).toContain('Bus routes still available.')
   })
 })

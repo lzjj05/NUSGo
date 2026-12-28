@@ -159,14 +159,15 @@ describe('AlightReminderControl', () => {
     }))
 
     expect(screen.getByText('Notifications are off')).toBeTruthy()
-    expect(screen.getByText('Turn them on in browser settings.')).toBeTruthy()
+    expect(screen.getByText('Allow in browser settings.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Remind me/ })).toBeNull()
     // The persistent alert announces the failed change beside the blocked notice.
     expect(screen.getByRole('alert').textContent).toBe('Notifications blocked — no reminder saved.')
     const notice = document.querySelector('.stop-reminder--status')
     expect(notice?.querySelector('.stop-reminder-error')).toBeNull()
-    // A setting the rider chose is not an error, so the notice must not borrow the red banner.
-    expect(notice?.classList.contains('recipe-error-banner')).toBe(false)
+    // A setting the rider chose is not an error, so the notice must not use the error tone.
+    expect(notice?.classList.contains('recipe-notice--neutral')).toBe(true)
+    expect(notice?.classList.contains('recipe-notice--error')).toBe(false)
     expect(notice?.querySelector('.visually-hidden')).toBeNull()
   })
 

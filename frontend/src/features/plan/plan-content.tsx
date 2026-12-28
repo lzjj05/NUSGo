@@ -10,6 +10,8 @@ import { getEndpointLabel } from './components/plan-endpoint-labels.ts'
 import { JourneyResults, type JourneyResultsState } from './components/journey-results.tsx'
 import { PlanSavedPlaces } from './components/plan-saved-places.tsx'
 import { formatSingaporeDateTime } from '../../domain/trip/simulated-time.ts'
+import { TriangleAlertIcon } from '../../ui/icons'
+import { Notice } from '../../ui/notice'
 import type { PlanTripFormBindings } from './hooks/use-plan-trip-form.ts'
 import './styles/plan-content.css'
 
@@ -135,16 +137,26 @@ export function PlanContent({
           <div className="plan-results">
             {form.validationMessage && (
               <div className="plan-content-footer">
-                <p className="recipe-status-row plan-validation" role="status" aria-live="polite" aria-atomic="true">
-                  {form.validationMessage}
-                </p>
+                <Notice
+                  className="plan-validation"
+                  tone="warning"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic
+                  icon={<TriangleAlertIcon size={16} />}
+                  label={form.validationMessage}
+                />
               </div>
             )}
             {simulatedAtMs !== null && (
-              <p className="journey-notice" role="note">
-                Simulated Journey at {formatSingaporeDateTime(simulatedAtMs).replace('T', ' ')} SGT.
-                Each bus boarding uses a 5-minute test wait; these are not live arrivals.
-              </p>
+              <Notice
+                className="journey-notice"
+                tone="warning"
+                role="note"
+                icon={<TriangleAlertIcon size={16} />}
+                label="Simulated journey"
+                detail={`${formatSingaporeDateTime(simulatedAtMs).replace('T', ' ')} SGT · not live arrivals`}
+              />
             )}
             <JourneyResults
               state={path}

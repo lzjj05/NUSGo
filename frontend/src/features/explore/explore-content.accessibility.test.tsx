@@ -216,10 +216,10 @@ describe('ExploreContent accessibility workflows', () => {
       message: 'Loading map data…',
     }
     render(<PanelHarness status={loading} />)
-    const loadingStatus = screen.getByText('Loading map data…')
+    const loadingStatus = screen.getByText('Loading map data…').closest('.recipe-notice')
     expect(loadingStatus).toBeTruthy()
-    expect(loadingStatus.classList.contains('visually-hidden')).toBe(true)
-    expect(loadingStatus.getAttribute('role')).toBe('status')
+    expect(loadingStatus?.classList.contains('visually-hidden')).toBe(true)
+    expect(loadingStatus?.getAttribute('role')).toBe('status')
     expect(screen.queryByText(/Find venue is unavailable/)).toBeNull()
 
     const failed: ExplorePanelStatus = {
@@ -251,7 +251,7 @@ describe('ExploreContent accessibility workflows', () => {
 
     expect(container.querySelector('.ui-skeleton-list--result')?.getAttribute('aria-hidden')).toBe('true')
     expect(screen.queryByText(/Find venue is unavailable/)).toBeNull()
-    expect(screen.getByText('Loading map data…').classList.contains('visually-hidden')).toBe(true)
+    expect(screen.getByText('Loading map data…').closest('.recipe-notice')?.classList.contains('visually-hidden')).toBe(true)
     unmount()
 
     const busRoutesState = { ...createInitialExploreState(), mode: 'bus-routes' as const }
@@ -265,7 +265,7 @@ describe('ExploreContent accessibility workflows', () => {
     )
     expect(busView.container.querySelector('.ui-skeleton-list--route')?.getAttribute('aria-hidden')).toBe('true')
     expect(screen.getByText('Loading bus routes…').classList.contains('visually-hidden')).toBe(true)
-    expect(screen.queryByText('Bus route data is unavailable.')).toBeNull()
+    expect(screen.queryByText('Bus route data unavailable')).toBeNull()
   })
 
   it('announces structured startup failure and keeps its minimized indicator', () => {

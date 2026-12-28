@@ -98,7 +98,7 @@ describe('stop row styles', () => {
     const popup = rule(styles, '.stop-reminder-options-popup')
     const error = rule(styles, '.stop-reminder-error')
     const recipes = readFileSync(resolve(stylesDirectory, '../../../ui/styles/shared/recipes.css'), 'utf8')
-    const banner = rule(recipes, '.recipe-error-banner')
+    const banner = rule(recipes, '.recipe-notice--error')
 
     expect(popup).toMatch(/width:\s*max-content;/)
     expect(popup).not.toMatch(/min-width:\s*160px/)
@@ -106,13 +106,15 @@ describe('stop row styles', () => {
     expect(styles).not.toMatch(/\.stop-reminder-options-label/)
     expect(error).toMatch(/flex:\s*1 1 100%;/)
     expect(banner).toMatch(/background:\s*var\(--status-error-surface\);/)
-    expect(banner).toMatch(/border:\s*1px solid color-mix/)
+    expect(banner).toMatch(/border-color:\s*color-mix/)
   })
 
   // The notice sits inside the reminder row, so a direct-child selector never matches it.
   it('gives Navigate the full row above a blocked reminder notice and keeps the notice neutral', () => {
+    const recipes = readFileSync(resolve(stylesDirectory, '../../../ui/styles/shared/recipes.css'), 'utf8')
     expect(styles).toMatch(/\.stop-actions:has\(\.stop-reminder--status\) > \.navigate-button\s*{[^}]*grid-column:\s*1 \/ -1;/s)
-    expect(styles).toMatch(/\.stop-reminder--status\s*{[^}]*background:\s*var\(--surface-muted\);/s)
+    expect(rule(recipes, '.recipe-notice')).toMatch(/background:\s*var\(--surface-muted\);/)
+    expect(recipes).toMatch(/\.recipe-notice--warning\s*{[^}]*background:\s*var\(--surface-warning\);/s)
   })
 
   it('makes the Opposite button a full 36px control and keeps the pressed reminder state', () => {

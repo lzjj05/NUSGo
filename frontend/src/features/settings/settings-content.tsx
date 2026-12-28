@@ -14,7 +14,8 @@ import { AboutSection } from './components/about-section'
 import { PushNotificationsSection } from './components/push-notifications-section'
 import { WaypointsSection } from './components/waypoints-section'
 import { usePushNotifications } from './use-push-notifications'
-import { BellIcon, ChevronRightIcon, FavoriteIcon, InfoIcon, MapPinIcon, PaletteIcon } from '../../ui/icons'
+import { EmptyState } from '../../ui/empty-state'
+import { BellIcon, ChevronRightIcon, FavoriteIcon, InfoIcon, MapPinIcon, PaletteIcon, SearchIcon } from '../../ui/icons'
 import { SETTINGS_SECTION_TITLES, type SettingsSectionId } from './settings-section'
 import type { PushNotificationService } from '../../domain/push/push-notifications'
 import type { BuildingCatalogueSource } from '@nusgo/shared/venue/buildings'
@@ -119,7 +120,12 @@ function SettingsSearchResults({
   readonly onSelect: (section: SettingsSectionId) => void
 }) {
   if (sections.length === 0) {
-    return <p className="settings-search-empty" role="status">No matching settings.</p>
+    return <EmptyState
+      className="settings-search-empty"
+      role="status"
+      icon={<SearchIcon size={16} />}
+      label="No matching settings"
+    />
   }
 
   return (

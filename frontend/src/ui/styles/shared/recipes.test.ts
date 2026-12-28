@@ -34,4 +34,25 @@ describe('shared surface recipes', () => {
     expect(recipes).toMatch(/\.recipe-detail-actions \.button\[data-variant='secondary'\],[\s\S]*?\.recipe-detail-actions \.venue-building-picker \.select-trigger\s*{[^}]*border-color:\s*var\(--detail-secondary-border\);[^}]*color:\s*var\(--detail-secondary-fg\);[^}]*background:\s*var\(--detail-secondary-bg\);/s)
     expect(recipes).toMatch(/\.recipe-detail-actions \.button\[data-variant='primary'\]:not\(:disabled\)[^{]*:hover\s*{[^}]*background-color:\s*var\(--detail-primary-hover\);/s)
   })
+
+  it('shares one geometry and type scale across empty states and notices', () => {
+    const base = recipes.match(/\.recipe-empty-state,\s*\n\.recipe-notice\s*{([^}]*)}/s)?.[1] ?? ''
+    const empty = recipes.match(/\.recipe-empty-state\s*{([^}]*)}/s)?.[1] ?? ''
+    const title = recipes.match(/\.recipe-message-title\s*{([^}]*)}/s)?.[1] ?? ''
+    const detail = recipes.match(/\.recipe-message-detail\s*{([^}]*)}/s)?.[1] ?? ''
+
+    expect(base).toMatch(/gap:\s*var\(--space-2\);/)
+    expect(base).toMatch(/padding:\s*var\(--space-2\) var\(--space-3\);/)
+    expect(base).toMatch(/border:\s*1px solid var\(--border-card\);/)
+    expect(base).toMatch(/border-radius:\s*var\(--radius-control\);/)
+    expect(base).toMatch(/background:\s*var\(--surface-muted\);/)
+    expect(empty).toMatch(/border-radius:\s*var\(--radius-card\);/)
+    expect(empty).toMatch(/background:\s*var\(--surface-card\);/)
+    expect(title).toMatch(/font:\s*600 var\(--font-size-sm\)\/1\.35 var\(--sans\);/)
+    expect(detail).toMatch(/font:\s*400 var\(--font-size-xs\)\/1\.35 var\(--sans\);/)
+    expect(recipes).toMatch(/\.recipe-notice--warning\s*{[^}]*background:\s*var\(--surface-warning\);[^}]*}/s)
+    expect(recipes).toMatch(/\.recipe-notice--error\s*{[^}]*background:\s*var\(--status-error-surface\);[^}]*}/s)
+    expect(recipes).toMatch(/\.recipe-notice:empty\s*{[^}]*clip:\s*rect\(0 0 0 0\);/s)
+    expect(recipes).not.toContain('.recipe-error-banner')
+  })
 })
