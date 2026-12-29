@@ -9,8 +9,6 @@
   --map-location-dot: #4285f4;
   --map-stop-selected: #334155;
   --map-stop-selected-surface: #f1f5f9;
-  --map-trip-origin: #15803d;
-  --map-trip-destination: #dc2626;
   --map-waypoint-marker-ink: #172033;
 
   /* Named map and control rings preserve their existing geometry while keeping effects reusable. */
@@ -19,7 +17,6 @@
   --shadow-map-stop-marker: 0 1px 3px rgb(15 23 42 / 45%);
   --shadow-map-selected-stop: 0 0 0 1px rgb(255 255 255 / 90%), 0 1px 4px rgb(15 23 42 / 55%);
   --shadow-map-selected-stop-legend: 0 0 0 1px var(--surface-overlay), var(--shadow-md);
-  --shadow-map-trip-endpoint: 0 1px 4px rgb(15 23 42 / 55%);
   --shadow-live-bus-highlight: inset 0 10px 0 -9px currentColor, inset 0 -11px 0 -10px currentColor;
   --ring-journey-selected: 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
   --ring-journey-timeline: 0 0 0 1px var(--border-control);

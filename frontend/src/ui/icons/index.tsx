@@ -25,6 +25,7 @@ import {
   Copy,
   CookingPot,
   CircleDot,
+  Crosshair,
   CupSoda,
   DoorOpen,
   Droplets,
@@ -224,6 +225,10 @@ export function ListFilterIcon(props: IconProps) {
 
 export function RefreshIcon(props: IconProps) {
   return renderDecorativeIcon(RotateCw, props)
+}
+
+export function CrosshairIcon(props: IconProps) {
+  return renderDecorativeIcon(Crosshair, props)
 }
 
 export function MapPinIcon(props: IconProps) {

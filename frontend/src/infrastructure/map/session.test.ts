@@ -607,7 +607,7 @@ describe('MapSession', () => {
     session.setTripRequest(request, venues, null)
     expect(endpointMarkers()).toHaveLength(2)
 
-    // Inside 20 m the dot stands in, so only the origin circle disappears.
+    // Inside 20 m the dot stands in, so only the grey circle disappears.
     session.setCurrentLocation({ longitude: 103.7812, latitude: 1.29615, accuracy: 8, timestamp: 1 }, true, true)
     expect(endpointMarkers()).toHaveLength(1)
     expect(endpointMarkers()[0]?.element.className).toContain('trip-endpoint-marker-destination')
@@ -1682,6 +1682,7 @@ describe('MapSession', () => {
     const map = fakeMapState.maps.at(-1) as {
       addedMarkers: Array<{
         options: { anchor?: string }
+        element: HTMLElement
         coordinate: unknown
         draggable: boolean
         setLngLat(coordinate: unknown): void
@@ -1695,8 +1696,14 @@ describe('MapSession', () => {
     expect(marker.coordinate).toEqual([103.78, 1.29])
     expect(marker.draggable).toBe(true)
     expect(marker.options.anchor).toBe('bottom')
+    // The placement pin is the shared teardrop family with a crosshair glyph and no popup.
+    const placementElement = marker.element
+    expect(placementElement.className).toBe('map-pin')
+    expect(placementElement.dataset.variant).toBe('placement')
+    expect(placementElement.getAttribute('aria-hidden')).toBe('true')
     marker.setLngLat([103.79, 1.3])
     marker.fire('dragend')
+    // Dragging reports the marker's own geographic coordinate, so the pin tip and value agree.
     expect(onDrag).toHaveBeenCalledWith([103.79, 1.3])
 
     session.setWaypointPlacement([103.8, 1.31], false, onDrag)

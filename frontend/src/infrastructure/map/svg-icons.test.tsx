@@ -7,9 +7,11 @@ import {
   ArmchairIcon,
   CircleDotIcon,
   CoffeeIcon,
+  CrosshairIcon,
   CupSodaIcon,
   DropletsIcon,
   FavoriteIcon,
+  MapPinIcon,
   NavigationIcon,
   PrinterIcon,
   ToiletIcon,
@@ -76,6 +78,8 @@ const icons: readonly {
     reactIcon: createElement(CupSodaIcon, { className: 'community-waypoint-marker-glyph', size: 13 }),
     options: { className: 'community-waypoint-marker-glyph', size: 13 },
   },
+  { name: 'crosshair', reactIcon: createElement(CrosshairIcon), options: {} },
+  { name: 'map-pin', reactIcon: createElement(MapPinIcon), options: {} },
 ]
 
 const STYLING_ATTRIBUTES = new Set([
