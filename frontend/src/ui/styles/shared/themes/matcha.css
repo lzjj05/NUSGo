@@ -1,4 +1,6 @@
 :root[data-theme='matcha'] {
+  /* Tells native controls which palette to draw so they match the theme. */
+  color-scheme: light;
   --surface: #f0f2e7;
   --surface-raised: #e1e7d6;
   --surface-muted: #cdd8c2;

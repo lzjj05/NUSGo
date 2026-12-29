@@ -1,4 +1,6 @@
 :root[data-theme='sakura'] {
+  /* Tells native controls which palette to draw so they match the theme. */
+  color-scheme: light;
   --surface: #f4e7eb;
   --surface-raised: #e9d4db;
   --surface-muted: #dfc3cc;

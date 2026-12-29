@@ -1,4 +1,6 @@
 :root[data-theme='nus'] {
+  /* Tells native controls which palette to draw so they match the theme. */
+  color-scheme: light;
   --brand-blue: #003d7c;
   --brand-orange: #ef7c00;
 

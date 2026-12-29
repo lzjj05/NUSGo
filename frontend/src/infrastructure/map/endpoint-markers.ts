@@ -11,6 +11,14 @@ export interface TripEndpointMarkers {
   dispose(): void
 }
 
+export interface TripEndpointMarkerOptions {
+  /**
+   * Omits the origin circle because the visible Current location dot already marks that exact
+   * spot. Presentation only: the endpoint and the Path keep their own coordinates.
+   */
+  readonly hideOrigin?: boolean
+}
+
 export function getTripEndpointMarkerClass(role: 'origin' | 'destination'): string {
   return `trip-endpoint-marker trip-endpoint-marker-${role}`
 }
@@ -33,6 +41,7 @@ export function createTripEndpointMarkers(
   venues: VenueMap,
   transitIndex: TransitIndex | null,
   buildings: BuildingIndex | null = null,
+  options: TripEndpointMarkerOptions = {},
 ): TripEndpointMarkers {
   const markers: Array<{ marker: Marker; popup: Popup; popupContent: ReturnType<typeof createPopupContent> }> = []
 
@@ -41,6 +50,7 @@ export function createTripEndpointMarkers(
     ['destination', request.destination],
   ] as const) {
     if (!endpoint) continue
+    if (role === 'origin' && options.hideOrigin) continue
 
     const resolved = getTripEndpointCoordinate(endpoint, { venues, buildings, transitIndex })
     if (!resolved) continue
