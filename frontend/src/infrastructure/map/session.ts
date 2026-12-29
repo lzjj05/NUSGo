@@ -34,9 +34,10 @@ import {
   type ShuttleStopMarkers,
 } from './shuttle-stops'
 import { createTransitRouteLayers, type TransitRouteLayers } from './transit'
-import { BUILDING_PART_HIGHLIGHT_COLOR, createVenueMarker, type VenueMarker } from './venue-markers'
+import { createVenueMarker, type VenueMarker } from './venue-markers'
 import { createPathLayers, type JourneyRouteLayers } from './path-layers'
 import { createCurrentLocationMarker, type CurrentLocationMarker } from './current-location-marker'
+import { createMapPin, MAP_PIN_ANCHOR } from './map-pin'
 import { createPersonalWaypointMarkers, type PersonalWaypointMarkers } from './personal-waypoint-markers'
 import { createCommunityWaypointMarkers, type CommunityWaypointMarkers } from './community-waypoint-markers'
 import type { TransitIndex } from '../../domain/transit'
@@ -723,10 +724,10 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       }
 
       if (!waypointPlacementMarker) {
-        const element = document.createElement('div')
-        element.className = 'waypoint-placement-marker'
-        element.setAttribute('aria-hidden', 'true')
-        waypointPlacementMarker = new Marker({ anchor: 'bottom', element, draggable: editable })
+        // The placement pin is the same shared pin as every other map marker, so it carries the
+        // theme's ink and outline instead of a feature-local element with its own styling.
+        const { element } = createMapPin({ variant: 'placement', glyph: 'crosshair' })
+        waypointPlacementMarker = new Marker({ anchor: MAP_PIN_ANCHOR, element, draggable: editable })
           .setLngLat([coordinate[0], coordinate[1]])
           .addTo(map)
         waypointPlacementDragHandler = () => {
@@ -845,7 +846,7 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       if (disposed) return
 
       clearVenueMarker()
-      const marker = createVenueMarker(map, venue)
+      const marker = createVenueMarker(map, venue, { label: `Selected location: ${venue.kind === 'food' ? venue.name : venue.roomName}` })
       if (!marker || !venue.location) return
 
       selectedVenueMarker = marker
@@ -871,7 +872,11 @@ export function createMapSession(options: MapSessionOptions): MapSession {
         const marker = createVenueMarker(
           map,
           { kind: 'room', roomName: building.name, location },
-          isHighlighted(location) ? BUILDING_PART_HIGHLIGHT_COLOR : undefined,
+          {
+            // Without a highlighted part every part is equally the selected location.
+            selected: highlighted === undefined || isHighlighted(location),
+            label: `Selected location: ${building.name}`,
+          },
         )
         return marker ? [marker] : []
       })
