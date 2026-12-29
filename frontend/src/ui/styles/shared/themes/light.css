@@ -1,4 +1,6 @@
 :root[data-theme='light'] {
+  /* Tells native controls which palette to draw so they match the theme. */
+  color-scheme: light;
   --map-basemap-tone: light;
   --surface: #f1f5f9;
   --surface-raised: #fff;

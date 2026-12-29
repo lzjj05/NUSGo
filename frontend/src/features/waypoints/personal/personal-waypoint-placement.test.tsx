@@ -101,6 +101,7 @@ describe('PersonalWaypointPlacement', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit coordinates' }))
     const input = screen.getByRole('textbox', { name: 'Selected location' })
+    expect(input.closest('.personal-waypoint-placement')?.getAttribute('data-raised')).toBe('true')
     expect(document.activeElement).not.toBe(input)
 
     await user.click(input)

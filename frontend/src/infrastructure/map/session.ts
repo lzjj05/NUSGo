@@ -21,6 +21,11 @@ import type { Venue } from '@nusgo/shared/venue/types'
 import { applyBasemapPresentation } from './basemap'
 import { watchBasemapTheme } from './basemap-theme'
 import { createTripEndpointMarkers, type TripEndpointMarkers } from './endpoint-markers'
+import { getTripEndpointCoordinate } from '../../domain/trip/endpoint-location'
+import {
+  isOriginDuplicatedByCurrentLocation,
+  type CurrentLocationStandIn,
+} from '../../domain/trip/origin-proximity'
 import { createMapLifecycle } from './lifecycle'
 import { createLiveBusMarkers } from './live-bus-markers'
 import {
@@ -114,6 +119,8 @@ export function createMapSession(options: MapSessionOptions): MapSession {
   let visibleCenterZoomEnabled = false
   let transitData: LoadedTransitData | null = null
   let currentTripRequest: TripRequest | null = null
+  // The dot's own fix and visibility, so a nearby origin circle can defer to it.
+  let currentLocationState: CurrentLocationStandIn = { fix: null, visible: false, trusted: false }
   let currentVenues: VenueMap = {}
   let currentBuildings: BuildingIndex | null = null
   let currentTransitIndex: TransitIndex | null = null
@@ -181,6 +188,16 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       (viewportInsets.left - viewportInsets.right) / 2,
       (viewportInsets.top - viewportInsets.bottom) / 2,
     ]
+
+  // User-initiated camera moves stay `essential`, so the preference is honoured here instead:
+  // under reduced motion the camera jumps to the target without animating.
+  const getCameraMotionDuration = (duration: number): number => (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : duration
+  )
 
   const flyToStop = (stopId: string, zoom: number, popupOffset: number): void => {
     const stop = currentTransitIndex?.stopById.get(stopId)
@@ -302,12 +319,24 @@ export function createMapSession(options: MapSessionOptions): MapSession {
   const syncEndpointMarkers = (): void => {
     clearEndpointMarkers()
     if (!planLayersVisible || !currentTripRequest) return
+    const originCoordinate = currentTripRequest.origin
+      ? getTripEndpointCoordinate(currentTripRequest.origin, {
+          venues: currentVenues,
+          buildings: currentBuildings,
+          transitIndex: currentTransitIndex,
+        })
+      : null
     endpointMarkers = createTripEndpointMarkers(
       map,
       currentTripRequest,
       currentVenues,
       currentTransitIndex,
       currentBuildings,
+      {
+        // The visible Current location dot already marks this spot, so the grey circle would only
+        // stack a second marker on it.
+        hideOrigin: isOriginDuplicatedByCurrentLocation(originCoordinate, currentLocationState),
+      },
     )
   }
 
@@ -620,9 +649,14 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       fitJourneyOptions(selected)
     },
 
-    setCurrentLocation(fix: DeviceLocationFix | null, visible: boolean) {
+    setCurrentLocation(fix: DeviceLocationFix | null, visible: boolean, trusted: boolean) {
       if (disposed) return
       currentLocationMarker.setLocation(fix, visible)
+      const previous = currentLocationState
+      currentLocationState = { fix, visible, trusted }
+      // Only the origin circle depends on this, and only when the answer actually changed.
+      if (previous.fix === fix && previous.visible === visible && previous.trusted === trusted) return
+      syncEndpointMarkers()
     },
 
     focusCurrentLocation(fix: DeviceLocationFix) {
@@ -724,7 +758,7 @@ export function createMapSession(options: MapSessionOptions): MapSession {
       map.flyTo({
         center: [waypoint.coordinate.longitude, waypoint.coordinate.latitude],
         zoom: Math.max(map.getZoom(), 16),
-        duration: 500,
+        duration: getCameraMotionDuration(500),
         offset: getFitOffset(),
         essential: true,
       })

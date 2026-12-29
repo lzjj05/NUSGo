@@ -56,6 +56,47 @@ afterEach(() => {
   markerHarness.markers.length = 0
 })
 
+describe('trip endpoint marker suppression', () => {
+  it('omits only the origin circle when the visible Current location dot already marks it', () => {
+    createTripEndpointMarkers(
+      {} as Map,
+      {
+        origin: { kind: 'venue', id: 'ONE' },
+        destination: { kind: 'venue', id: 'TWO' },
+      },
+      {
+        ONE: { kind: 'room', roomName: 'One', location: { x: 103.7, y: 1.3 } },
+        TWO: { kind: 'room', roomName: 'Two', location: { x: 103.8, y: 1.4 } },
+      },
+      null,
+      null,
+      { hideOrigin: true },
+    )
+
+    expect(markerHarness.markers).toHaveLength(1)
+    expect(markerHarness.markers[0]?.element.className).toContain('trip-endpoint-marker-destination')
+    // The destination keeps its own coordinate, so suppression never moves the destination.
+    expect(markerHarness.markers[0]?.coordinate).toEqual([103.8, 1.4])
+  })
+
+  it('keeps both endpoint markers when suppression is not requested', () => {
+    createTripEndpointMarkers(
+      {} as Map,
+      {
+        origin: { kind: 'venue', id: 'ONE' },
+        destination: { kind: 'venue', id: 'TWO' },
+      },
+      {
+        ONE: { kind: 'room', roomName: 'One', location: { x: 103.7, y: 1.3 } },
+        TWO: { kind: 'room', roomName: 'Two', location: { x: 103.8, y: 1.4 } },
+      },
+      null,
+    )
+
+    expect(markerHarness.markers).toHaveLength(2)
+  })
+})
+
 describe('Current location endpoint markers', () => {
   it('uses the frozen coordinate and identifier-free label for the green origin pin', () => {
     const origin = {

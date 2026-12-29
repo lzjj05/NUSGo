@@ -127,7 +127,11 @@ export function PersonalWaypointPlacement({
     onContinue()
   }
 
-  return <section className="personal-waypoint-placement" aria-label="Adjust waypoint location">
+  return <section
+    className="personal-waypoint-placement"
+    aria-label="Adjust waypoint location"
+    data-raised={editing && getIsMobileViewport() ? 'true' : undefined}
+  >
     <header className="personal-waypoint-placement-header">
       <span className="personal-waypoint-placement-heading">
         <span className="personal-waypoint-placement-heading-icon" aria-hidden="true"><MapPinIcon size={18} /></span>
