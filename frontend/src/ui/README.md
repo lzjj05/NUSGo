@@ -11,3 +11,7 @@ Use this folder for static product and external brand SVGs, such as the NUSGo fa
 ## Buttons, chips, and pills
 
 `Button`, `IconButton`, `MenuItem`, `Chip`, and `Pill` are the shared interactive and status primitives. Build screen-specific controls on them (as `BackButton`, `NavigateButton`, `RouteChip`, and `InfoPill` do) rather than styling bare `button` elements. Pass `className` for layout only. See [docs/ui/controls.md](../../../docs/ui/controls.md) for variants, sizes, states, tokens, and the migration checklist.
+
+## Messages
+
+`Notice` and `EmptyState` are the shared message primitives, backed by the `.recipe-notice` and `.recipe-empty-state` recipes in `ui/styles/shared/recipes.css`. Use `Notice` for one-line info, warning and error states: the tone sets the tokens, the label stays short, an optional detail line carries a fact with no button of its own, and an optional action sits on the trailing edge. Error notices use `role="alert"`; an empty `label` keeps the element mounted as a live region without drawing chrome. `EmptyState` is the inline card bar for "nothing here" states, with the optional `Clear` action on the trailing edge; whole-panel empty states keep their own centred layout. Read messages from an optional `title` for longer server sentences. See [docs/ui/behaviour.md](../../../docs/ui/behaviour.md).

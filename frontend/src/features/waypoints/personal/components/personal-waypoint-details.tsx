@@ -1,6 +1,8 @@
 import type { PersonalWaypoint } from '../../../../domain/waypoints/personal/personal-waypoint'
-import { CompassIcon, FileTextIcon, MapPinIcon, NavigationIcon, PencilIcon, TrashIcon } from '../../../../ui/icons'
+import { CompassIcon, FileTextIcon, MapPinIcon, NavigationIcon, PencilIcon, TrashIcon, TriangleAlertIcon } from '../../../../ui/icons'
 import { Button } from '../../../../ui/button'
+import { EmptyState } from '../../../../ui/empty-state'
+import { Notice } from '../../../../ui/notice'
 
 export function PersonalWaypointDetails({ waypoint, canManage, onDirections, onEdit, onDelete }: {
   readonly waypoint: PersonalWaypoint | null
@@ -10,9 +12,12 @@ export function PersonalWaypointDetails({ waypoint, canManage, onDirections, onE
   readonly onDelete: () => void
 }) {
   if (!waypoint) {
-    return <p className="personal-waypoint-details-unavailable" role="status">
-      This waypoint is no longer available in the saved list.
-    </p>
+    return <EmptyState
+      className="personal-waypoint-details-unavailable"
+      role="status"
+      icon={<MapPinIcon size={16} />}
+      label="Waypoint removed"
+    />
   }
 
   return <section className="personal-waypoint-details" aria-labelledby="personal-waypoint-details-heading">
@@ -48,9 +53,14 @@ export function PersonalWaypointDetails({ waypoint, canManage, onDirections, onE
       </div>
     </div>
 
-    {!canManage && <p className="personal-waypoint-details-status" role="status">
-      Editing and deleting are unavailable until saved data is recovered.
-    </p>}
+    {!canManage && <Notice
+      className="personal-waypoint-details-status"
+      tone="warning"
+      role="status"
+      icon={<TriangleAlertIcon size={16} />}
+      label="Editing unavailable"
+      detail="Recover saved data first."
+    />}
     <div className="personal-waypoint-details-actions">
       <Button
         className="personal-waypoint-details-directions"

@@ -22,29 +22,10 @@
 
 .journey-status {
   margin: 0;
-  padding: 8px;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-panel);
-  color: var(--text-strong);
-  background: var(--surface-muted);
 }
 
 .journey-error {
   grid-column: 1 / -1;
-}
-
-.journey-error-copy {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.journey-error-label {
-  font: inherit;
-}
-
-.journey-error-detail {
-  font: 400 var(--font-size-xs)/1.35 var(--sans);
 }
 
 .journey-results {
@@ -260,15 +241,6 @@
 
 .journey-result h3 {
   margin: 0;
-}
-
-.journey-notice {
-  margin: 0;
-  padding: var(--space-2) 8px;
-  border-left: 3px solid var(--status-warning-strong);
-  color: var(--text-secondary);
-  background: var(--surface-warning);
-  font-size: var(--font-size-xs);
 }
 
 .journey-timeline {
@@ -808,25 +780,6 @@
   padding: 0 var(--space-2);
 }
 
-.plan-validation {
-  min-width: 0;
-  margin: 0;
-  color: var(--text-warning);
-}
-
-.plan-validation::before {
-  display: grid;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  content: '!';
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-}
-
 .plan-location-search {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
@@ -1011,24 +964,6 @@
   color: var(--accent);
   background: transparent;
   font-weight: 700;
-}
-
-.plan-search-empty {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-4) var(--space-3);
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  text-align: center;
-}
-
-.plan-search-empty p {
-  margin: 0;
-}
-
-.plan-search-empty-title {
-  color: var(--text-primary);
-  font-size: var(--font-size-md);
 }
 
 .plan-saved {

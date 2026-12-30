@@ -9,7 +9,8 @@ import {
   type CommunityWaypointCategory,
 } from '@nusgo/shared/waypoints/community'
 import { Button } from '../../../ui/button.tsx'
-import { FileTextIcon, MapPinPlusIcon, PencilIcon, RefreshIcon } from '../../../ui/icons'
+import { FileTextIcon, MapPinPlusIcon, PencilIcon, RefreshIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice.tsx'
 import { PanelHeader } from '../../../ui/panel-header'
 import { SkeletonRows } from '../../../ui/skeleton'
 import { CommunityWaypointCategoryIcon } from './community-waypoint-category-icon'
@@ -219,10 +220,14 @@ export function CommunityWaypointPanel({
           </>
         )}
         {status === 'failed' && (
-          <div className="community-waypoint-load-error">
-            <p role="alert">Community Waypoints could not be loaded.</p>
-            <Button label="Try again" icon={<RefreshIcon />} onClick={retry} />
-          </div>
+          <Notice
+            className="community-waypoint-load-error"
+            tone="error"
+            role="alert"
+            icon={<TriangleAlertIcon size={16} />}
+            label="Community Waypoints couldn’t load"
+            action={<Button label="Try again" icon={<RefreshIcon />} onClick={retry} />}
+          />
         )}
         {status === 'ready' && (
           <>

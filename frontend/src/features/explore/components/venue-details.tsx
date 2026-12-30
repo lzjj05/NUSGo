@@ -9,7 +9,7 @@ import { NavigateButton } from '../../../ui/navigate-button'
 import { Select } from '../../../ui/select'
 import type { BuildingEntry, BuildingIndex } from '../../../domain/venue/building-index'
 import type { Venue } from '@nusgo/shared/venue/types'
-import { BuildingIcon, BusIcon, ChevronRightIcon } from '../../../ui/icons'
+import { BuildingIcon, BusIcon, ChevronRightIcon, CloudOffIcon, InfoIcon } from '../../../ui/icons'
 import { PanelHeader } from '../../../ui/panel-header'
 import { Button } from '../../../ui/button'
 
@@ -41,9 +41,15 @@ function NearbyStops({ location, transitIndex, onFocusStop }: NearbyStopsProps) 
         Nearby bus stops within 250 m
       </h4>
       {!transitAvailable ? (
-        <p className="recipe-status-row venue-nearby-empty" role="status">Nearby stops are unavailable right now.</p>
+        <p className="status-line venue-nearby-empty" role="status">
+          <span className="status-icon" aria-hidden="true"><CloudOffIcon size={16} /></span>
+          <span>Stops unavailable</span>
+        </p>
       ) : nearbyStops.length === 0 ? (
-        <p className="recipe-status-row venue-nearby-empty" role="status">No NUS bus stops within 250 m.</p>
+        <p className="status-line venue-nearby-empty" role="status">
+          <span className="status-icon" aria-hidden="true"><BusIcon size={16} /></span>
+          <span>No stops within 250 m</span>
+        </p>
       ) : (
         <div className="venue-nearby-stop-list">
           {nearbyStops.map(({ stop, services }) => (
@@ -235,11 +241,14 @@ export function BuildingDetails({
             />
           )}
         </div>
-        <p className="recipe-status-row venue-building-parts-note">
-          {selectedPart && !sharedAddress && selectedPart.address ? `${selectedPart.address}. ` : ''}
-          {selectedPart || roomCount === 0
-            ? 'Rooms and facilities are not added yet.'
-            : `${roomCount} ${roomCount === 1 ? 'room' : 'rooms'}`}
+        <p className="status-line venue-building-parts-note">
+          <span className="status-icon" aria-hidden="true"><InfoIcon size={16} /></span>
+          <span>
+            {selectedPart && !sharedAddress && selectedPart.address ? `${selectedPart.address}. ` : ''}
+            {selectedPart || roomCount === 0
+              ? 'Rooms not added yet'
+              : `${roomCount} ${roomCount === 1 ? 'room' : 'rooms'}`}
+          </span>
         </p>
       </div>
       {!hasChips && buildings.length > 1 && !sharedAddress && (

@@ -643,7 +643,7 @@ describe('JourneyResults', () => {
 
     expect(markup).toContain('Calculating journey…')
     expect(markup).toContain('role="status"')
-    expect(markup).not.toContain('recipe-error-banner')
+    expect(markup).not.toContain('recipe-notice--error')
   })
 
   it('shows a short, terse error banner when the calculation fails', () => {
@@ -656,7 +656,7 @@ describe('JourneyResults', () => {
     )
 
     expect(markup).toContain('role="alert"')
-    expect(markup).toContain('recipe-error-banner')
+    expect(markup).toContain('recipe-notice--error')
     expect(markup).toContain("Couldn't calculate journey")
     expect(markup).toContain('lucide-triangle-alert')
     expect(markup).not.toContain('Journey calculation is unavailable right now')
@@ -677,7 +677,7 @@ describe('JourneyResults', () => {
     )
 
     expect(markup).toContain('role="alert"')
-    expect(markup).toContain('recipe-error-banner')
+    expect(markup).toContain('recipe-notice--error')
     expect(markup).toContain('>No journey found<')
     expect(markup).not.toContain('>No complete estimated Journey is available')
     expect(markup).toContain('title="No complete estimated Journey is available')

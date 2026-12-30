@@ -128,7 +128,7 @@ describe('StopsContent', () => {
       />,
     )
 
-    expect(screen.getByText('No favourites? Use the Star icon to favourite stops.')).toBeTruthy()
+    expect(screen.getByText('No favourites yet')).toBeTruthy()
     expect(container.querySelector('.stops-empty-icon')).toBeTruthy()
     const browse = screen.getByRole('button', { name: 'Browse stops' })
     expect(browse.getAttribute('type')).toBe('button')
@@ -156,7 +156,7 @@ describe('StopsContent', () => {
       />,
     )
 
-    expect(screen.getByText('No stops available.')).toBeTruthy()
+    expect(screen.getByText('No stops nearby')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Browse stops' })).toBeNull()
   })
 

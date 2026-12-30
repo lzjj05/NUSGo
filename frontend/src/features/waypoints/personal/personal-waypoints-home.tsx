@@ -5,6 +5,9 @@ import type { PersonalWaypoint } from '../../../domain/waypoints/personal/person
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '../../../ui/empty-state'
+import { MapPinPlusIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import { PersonalWaypointCategoryVisibility } from './components/personal-waypoint-category-visibility'
 import { PersonalWaypointList } from './components/personal-waypoint-list'
 
@@ -72,14 +75,33 @@ export function PersonalWaypointsHome({
   }, [waypointCount])
 
   return <div className="personal-waypoints-home">
-    {status && <p className="personal-waypoints-status personal-waypoints-status-problem" role="status">{status}</p>}
-    {atWaypointLimit && <p className="personal-waypoints-limit">
-      The limit of {PERSONAL_WAYPOINTS_MAX_COUNT} waypoints has been reached.
-    </p>}
+    {status && <Notice
+      className="personal-waypoints-status-problem"
+      tone="error"
+      role="status"
+      icon={<TriangleAlertIcon size={16} />}
+      label={status}
+    />}
+    {atWaypointLimit && <Notice
+      className="personal-waypoints-limit"
+      tone="warning"
+      icon={<TriangleAlertIcon size={16} />}
+      label={`${PERSONAL_WAYPOINTS_MAX_COUNT} saved places reached`}
+    />}
     {editAnnouncement && <p className="visually-hidden" aria-live="polite">{editAnnouncement}</p>}
-    {readResult.kind === 'unavailable' && <p role="alert">Browser storage is unavailable. Waypoints cannot be saved here.</p>}
+    {readResult.kind === 'unavailable' && <Notice
+      tone="error"
+      role="alert"
+      icon={<TriangleAlertIcon size={16} />}
+      label="Waypoints can’t be saved"
+    />}
     {readResult.kind === 'recovery-required' && <>
-      <p role="alert">Saved waypoint data needs recovery. It has been left untouched.</p>
+      <Notice
+        tone="error"
+        role="alert"
+        icon={<TriangleAlertIcon size={16} />}
+        label="Saved data needs recovery"
+      />
       <Button label="Reset saved waypoint data" onClick={() => {
         if (window.confirm('Reset the unreadable Personal Waypoints data? This removes only the Personal Waypoints storage key.')) {
           onResetUnreadableData()
@@ -87,10 +109,12 @@ export function PersonalWaypointsHome({
       }} />
     </>}
     {ready && readResult.rejectedRecords.count > 0 && <>
-      <p role="alert">
-        {readResult.rejectedRecords.count} saved waypoint records could not be read.
-        Adding or changing waypoints is paused until you choose a recovery action.
-      </p>
+      <Notice
+        tone="error"
+        role="alert"
+        icon={<TriangleAlertIcon size={16} />}
+        label={`${readResult.rejectedRecords.count} ${readResult.rejectedRecords.count === 1 ? 'waypoint' : 'waypoints'} unreadable`}
+      />
       <Button label="Discard unreadable records" onClick={() => {
         const count = readResult.rejectedRecords.count
         const records = count === 1 ? 'record' : 'records'
@@ -99,18 +123,22 @@ export function PersonalWaypointsHome({
         }
       }} />
     </>}
-    {ready && readResult.waypoints.length === 0 && <p
+    {ready && readResult.waypoints.length === 0 && <EmptyState
       ref={emptyStateRef}
       className="personal-waypoint-empty"
       tabIndex={-1}
-    >
-      No saved waypoints yet. Add a waypoint to start your list.
-    </p>}
+      icon={<MapPinPlusIcon size={16} />}
+      label="No saved waypoints"
+    />}
     {ready && readResult.waypoints.length > 0 && (
       <>
-        {categoryVisibilityStatus && <p className="personal-waypoints-status personal-waypoints-status-problem" role="status">
-          {categoryVisibilityStatus}
-        </p>}
+        {categoryVisibilityStatus && <Notice
+          className="personal-waypoints-status-problem"
+          tone="error"
+          role="status"
+          icon={<TriangleAlertIcon size={16} />}
+          label={categoryVisibilityStatus}
+        />}
         <PersonalWaypointList
           waypoints={readResult.waypoints}
           categoryOptions={categoryOptions}

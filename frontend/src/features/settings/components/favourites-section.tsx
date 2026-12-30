@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../../ui/button'
 import { EditableList } from '../../../ui/editable-list'
+import { EmptyState } from '../../../ui/empty-state'
 import { FavoriteIcon } from '../../../ui/icons'
 import { SavedListHeader } from '../../../ui/saved-list-header'
 
@@ -54,7 +55,12 @@ export function FavouritesSection({
   return (
     <div className="settings-favourites">
       {stops.length === 0 ? (
-        <p ref={emptyMessageRef} tabIndex={-1}>No favourites yet.</p>
+        <EmptyState
+          ref={emptyMessageRef}
+          tabIndex={-1}
+          icon={<FavoriteIcon size={16} filled={false} />}
+          label="No favourites yet"
+        />
       ) : (
         <div className="settings-favourite-card">
           <SavedListHeader

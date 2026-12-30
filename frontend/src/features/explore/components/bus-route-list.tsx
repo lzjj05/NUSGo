@@ -12,7 +12,7 @@ import {
 } from 'react'
 import type { TransitNetworkIndex } from '../../../domain/transit'
 import type { TransitNetwork, BusRoute } from '@nusgo/shared/transit/types'
-import { BusIcon } from '../../../ui/icons'
+import { BusIcon, CloudOffIcon, RouteIcon } from '../../../ui/icons'
 import { ChevronLeftIcon, ChevronRightIcon } from '../../../ui/icons'
 import { Button, IconButton } from '../../../ui/button'
 import { RouteChip } from '../../../ui/route-chip'
@@ -390,11 +390,16 @@ export function BusRouteList({
           </p>
         </>
       ) : (
-        <p className="recipe-status-row explore-bus-route-list-selection-status" role="status" aria-live="polite">
-          {!network || routes.length === 0
-            ? 'Bus route data is unavailable.'
-            // Explore now opens here, so having routes but no chosen one is the normal first view.
-            : 'Choose a bus route to see its stops.'}
+        <p className="status-line explore-bus-route-list-selection-status" role="status" aria-live="polite">
+          <span className="status-icon" aria-hidden="true">
+            {!network || routes.length === 0 ? <CloudOffIcon size={16} /> : <RouteIcon size={16} />}
+          </span>
+          <span>
+            {!network || routes.length === 0
+              ? 'Bus route data unavailable'
+              // Explore now opens here, so having routes but no chosen one is the normal first view.
+              : 'Choose a bus route'}
+          </span>
         </p>
       )}
       <p className="visually-hidden" role="status" aria-live="polite">

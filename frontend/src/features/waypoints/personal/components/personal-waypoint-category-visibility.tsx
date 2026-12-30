@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Ref } from 'react'
 import type { PersonalWaypointCategoryOption } from '../../../../domain/waypoints/personal/personal-waypoint-category-visibility'
 import { Button, IconButton } from '../../../../ui/button'
-import { CheckIcon, CloseIcon, FolderIcon, ListFilterIcon } from '../../../../ui/icons'
+import { CheckIcon, CloseIcon, FolderIcon, ListFilterIcon, SearchIcon } from '../../../../ui/icons'
 import { SearchField } from '../../../../ui/search-field'
 
 export function PersonalWaypointCategoryVisibility({
@@ -85,7 +85,10 @@ export function PersonalWaypointCategoryVisibility({
           </label>
         ))}
         {visibleCategories.length === 0 && (
-          <p className="personal-waypoint-category-empty" role="status">No categories match your search.</p>
+          <p className="status-line personal-waypoint-category-empty" role="status">
+            <span className="status-icon" aria-hidden="true"><SearchIcon size={16} /></span>
+            <span>No matching categories</span>
+          </p>
         )}
       </div>
       <div className="personal-waypoint-visibility-actions">

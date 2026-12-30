@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import type { PersonalWaypoint } from '../../../../domain/waypoints/personal/personal-waypoint'
 import type { PersonalWaypointCategoryOption } from '../../../../domain/waypoints/personal/personal-waypoint-category-visibility'
 import { getDistanceMeters } from '../../../../domain/location/coordinates'
-import { IconButton } from '../../../../ui/button'
+import { Button, IconButton } from '../../../../ui/button'
 import { Chip } from '../../../../ui/chip'
 import { EditableList, type EditableListItem } from '../../../../ui/editable-list'
-import { MapPinIcon, NavigationIcon } from '../../../../ui/icons'
+import { EmptyState } from '../../../../ui/empty-state'
+import { InfoIcon, MapPinIcon, NavigationIcon, SearchIcon } from '../../../../ui/icons'
 import { SearchField } from '../../../../ui/search-field'
 import { filterPersonalWaypoints } from '../data/filter-personal-waypoints'
 import { formatWaypointDistance } from '../data/format-waypoint-distance'
@@ -166,12 +167,15 @@ export function PersonalWaypointList({
     </div>}
 
     {editMode && filterActive && (
-      <p className="personal-waypoint-list-filter-note">
-        {hasSearchFilter && activeCategoryFilter !== null
-          ? 'Clear search and filters to reorder.'
-          : hasSearchFilter
-            ? 'Clear search to reorder.'
-            : 'Select All to reorder.'}
+      <p className="status-line personal-waypoint-list-filter-note">
+        <span className="status-icon" aria-hidden="true"><InfoIcon size={16} /></span>
+        <span>
+          {hasSearchFilter && activeCategoryFilter !== null
+            ? 'Clear search and filters to reorder.'
+            : hasSearchFilter
+              ? 'Clear search to reorder.'
+              : 'Select All to reorder.'}
+        </span>
       </p>
     )}
 
@@ -188,9 +192,18 @@ export function PersonalWaypointList({
         onAnnounce={onEditAnnouncement}
       />
     ) : (
-      <div className="personal-waypoint-list-empty">
-        <p>No waypoints match.</p>
-      </div>
+      <EmptyState
+        className="personal-waypoint-list-empty"
+        icon={<SearchIcon size={16} />}
+        label="No waypoints match"
+        action={filterActive ? <Button
+          label="Clear"
+          onClick={() => {
+            changeSearchQuery('')
+            changeCategoryFilter(null)
+          }}
+        /> : undefined}
+      />
     )}
   </section>
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '../../../ui/button'
-import { BellIcon, BellOffIcon, BellRingIcon } from '../../../ui/icons'
+import { BellIcon, BellOffIcon, BellRingIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { Notice } from '../../../ui/notice'
 import type { PushAvailability, PushPermission } from '../../../domain/push/push-notifications'
 
 interface PushNotificationsSectionProps {
@@ -92,7 +93,13 @@ export function PushNotificationsSection({
         The live region stays mounted and starts empty. A region that only appears together with
         its text is often not announced, because screen readers miss the element being inserted.
       */}
-      <p className="settings-push-error" role="alert">{errorMessage}</p>
+      <Notice
+        className="settings-push-error"
+        tone="error"
+        role="alert"
+        icon={<TriangleAlertIcon size={16} />}
+        label={errorMessage}
+      />
     </div>
   )
 }

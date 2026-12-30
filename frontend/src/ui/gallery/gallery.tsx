@@ -5,8 +5,10 @@ import { GALLERY_THEMES } from '../themes/catalog'
 import type { Theme } from '../theme'
 import { Button, IconButton, type ButtonVariant, type ControlSize, type IconButtonVariant } from '../button'
 import { Chip } from '../chip'
-import { CloseIcon, CupSodaIcon, NavigationIcon, SearchIcon } from '../icons'
+import { EmptyState } from '../empty-state'
+import { BellOffIcon, CloseIcon, CupSodaIcon, NavigationIcon, SearchIcon, TriangleAlertIcon } from '../icons'
 import { MenuItem } from '../menu-item'
+import { Notice } from '../notice'
 import { Pill } from '../pill'
 import { Select } from '../select'
 import './gallery.css'
@@ -190,6 +192,31 @@ export function GalleryPanel({ theme }: { readonly theme: Theme }) {
           <Pill label="Neutral" tone="neutral" />
           <Pill label="Success" tone="success" />
           <Pill label="Live" tone="success" leadingDot />
+        </div>
+      </section>
+      <section className="gallery-section" aria-label="Messages">
+        <h2>Messages</h2>
+        <div className="gallery-messages">
+          <EmptyState icon={<SearchIcon size={16} />} label="No matches for “Library”" />
+          <EmptyState
+            icon={<SearchIcon size={16} />}
+            label="No waypoints match"
+            action={<Button label="Clear" onClick={noop} />}
+          />
+          <Notice icon={<BellOffIcon size={16} />} label="Notifications are off" detail="Allow in browser settings." />
+          <Notice
+            tone="warning"
+            icon={<TriangleAlertIcon size={16} />}
+            label="Simulated journey"
+            detail="Test times, not live arrivals."
+          />
+          <Notice
+            tone="error"
+            role="alert"
+            icon={<TriangleAlertIcon size={16} />}
+            label="Community Waypoints couldn’t load"
+            action={<Button label="Try again" onClick={noop} />}
+          />
         </div>
       </section>
       <section className="gallery-section" aria-label="Select">

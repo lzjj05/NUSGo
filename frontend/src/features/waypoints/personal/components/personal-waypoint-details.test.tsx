@@ -68,6 +68,6 @@ describe('PersonalWaypointDetails', () => {
       onDelete={() => undefined}
     />)
 
-    expect(screen.getByRole('status').textContent).toContain('no longer available')
+    expect(screen.getByRole('status').textContent).toContain('Waypoint removed')
   })
 })

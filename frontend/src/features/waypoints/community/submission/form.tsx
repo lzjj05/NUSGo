@@ -9,6 +9,8 @@ import type { WaypointCoordinate } from '@nusgo/shared/waypoints/waypoint'
 import { createBuildingFloorLookup } from '../../../../domain/venue/building-floors'
 import { findNearestBuilding, type BuildingIndex } from '../../../../domain/venue/building-index'
 import { getIsMobileViewport } from '../../../../ui/mobile/mobile-viewport'
+import { TriangleAlertIcon } from '../../../../ui/icons'
+import { Notice } from '../../../../ui/notice'
 import {
   createSubmission,
   getSubmissionErrorMessage,
@@ -294,9 +296,14 @@ export function CommunityWaypointSubmissionForm({
             onAdjustLocation={onAdjustLocation}
           />
 
-          {submissionError && <p className="community-waypoint-submission-error" aria-hidden="true">
-            {submissionError}
-          </p>}
+          {submissionError && <div aria-hidden="true">
+            <Notice
+              className="community-waypoint-submission-error"
+              tone="error"
+              icon={<TriangleAlertIcon size={16} />}
+              label={submissionError}
+            />
+          </div>}
           <div className="community-waypoint-submission-actions">
             <Button
               className="community-waypoint-form-action"

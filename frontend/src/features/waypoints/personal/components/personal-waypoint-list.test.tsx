@@ -156,7 +156,7 @@ describe('PersonalWaypointList', () => {
     ])
     expect(screen.getByRole('button', { name: 'Reorder Quiet bench, Rest spot' }).hasAttribute('disabled'))
       .toBe(true)
-    expect(screen.getByText('Select All to reorder.')).toBeTruthy()
+    expect(screen.getByText('Select All to reorder.').closest('.status-line')?.querySelector('.status-icon svg')).toBeTruthy()
     expect(onListFilterChange).toHaveBeenLastCalledWith(true)
     expect(onMove).not.toHaveBeenCalled()
 

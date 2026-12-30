@@ -262,14 +262,6 @@
   color: var(--text-muted);
 }
 
-.settings-search-empty {
-  margin: 0;
-  padding: var(--space-2) var(--space-1);
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
-}
-
 .settings-panel {
   min-width: 0;
 }
@@ -370,12 +362,6 @@
 .settings-favourites {
   display: grid;
   gap: 8px;
-}
-
-.settings-favourites > p {
-  margin: 0;
-  color: var(--text-secondary);
-  line-height: 1.5;
 }
 
 .settings-favourite-preview {
@@ -651,14 +637,4 @@
 .settings-push .settings-push-action {
   width: 100%;
   justify-content: center;
-}
-
-.settings-push-error {
-  margin: 0;
-  color: var(--text-error-strong);
-  font: 600 var(--font-size-sm)/1.4 var(--sans);
-}
-
-.settings-push-error:empty {
-  margin-top: 0;
 }

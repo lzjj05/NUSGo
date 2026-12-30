@@ -208,7 +208,7 @@ describe('ExploreContent venue details', () => {
   it('shows an empty state when no bus stops qualify', () => {
     const markup = renderVenueDetails({ transitIndex: createTransitIndex(createValidTransitNetwork()) })
 
-    expect(markup).toContain('No NUS bus stops within 250 m.')
+    expect(markup).toContain('No stops within 250 m')
   })
 
   it('uses the shared panel header and equal-width pill actions on desktop', () => {

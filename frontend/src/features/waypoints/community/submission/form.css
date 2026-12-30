@@ -416,8 +416,7 @@
 .community-waypoint-building-item-icon { width: 20px; height: 20px; flex: 0 0 20px; margin-top: 2px; color: var(--text-secondary); }
 .community-waypoint-building-item-label { display: grid; min-width: 0; gap: 1px; line-height: 1.2; text-align: start; }
 .community-waypoint-building-item-label strong { color: var(--text-primary); font-size: var(--font-size-sm); font-weight: 600; }
-.community-waypoint-building-item-label > span,
-.community-waypoint-building-empty { color: var(--text-secondary); font-size: var(--font-size-xs); }
+.community-waypoint-building-item-label > span { color: var(--text-secondary); font-size: var(--font-size-xs); }
 .community-waypoint-building-empty { padding: var(--space-3); text-align: start; }
 
 .community-waypoint-more-details {
@@ -734,9 +733,6 @@
 
 .community-waypoint-submission-error {
   margin: var(--space-1) 0;
-  color: var(--text-error-strong);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
 }
 
 .community-waypoint-submission-actions {

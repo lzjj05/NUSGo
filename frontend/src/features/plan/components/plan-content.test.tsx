@@ -279,7 +279,7 @@ describe('PlanContent trip card', () => {
 
     await user.click(screen.getByRole('button', { name: 'Get route' }))
     expect(onPlanJourney).not.toHaveBeenCalled()
-    const validation = screen.getByText('Origin is required.')
+    const validation = screen.getByText('Origin is required.').closest('.recipe-notice') as HTMLElement
     expect(validation.getAttribute('role')).toBe('status')
     expect(validation.getAttribute('aria-live')).toBe('polite')
 
@@ -351,7 +351,7 @@ describe('PlanContent trip card', () => {
     />)
     const locationError = screen.getByRole('alert')
     expect(locationError.textContent).toContain('Location is unavailable. Try again.')
-    expect(locationError.className).toContain('recipe-error-banner')
+    expect(locationError.className).toContain('recipe-notice--error')
     expect(locationError.querySelector('svg')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry current location' })).toBeTruthy()
 
@@ -717,7 +717,7 @@ describe('Plan view Journey result', () => {
     const errorBanner = screen.getByRole('alert')
     const savedPlaces = screen.getByRole('region', { name: 'Saved places' })
     expect(errorBanner.textContent).toContain("Couldn't calculate journey")
-    expect(errorBanner.className).toContain('recipe-error-banner')
+    expect(errorBanner.className).toContain('recipe-notice--error')
     expect(errorBanner.compareDocumentPosition(savedPlaces) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     rerender(

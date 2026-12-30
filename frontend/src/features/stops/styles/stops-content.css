@@ -376,44 +376,7 @@
     min-width: 0;
   }
 
-  /* A setting the rider chose, not a failure, so it stays neutral; errors keep the red banner. */
-  .stop-reminder--status {
-    display: flex;
-    min-width: 0;
-    box-sizing: border-box;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-card);
-    border-radius: var(--radius-control);
-    color: var(--text-muted);
-    background: var(--surface-muted);
-  }
-
-  .stop-reminder-status-icon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    color: inherit;
-  }
-
-  .stop-reminder-status-copy {
-    display: grid;
-    min-width: 0;
-    gap: 2px;
-  }
-
-  .stop-reminder-status-label {
-    margin: 0;
-    color: inherit;
-    font: 600 var(--font-size-sm)/1.3 var(--sans);
-  }
-
-  .stop-reminder-status-detail {
-    margin: 0;
-    color: inherit;
-    font: 400 var(--font-size-xs)/1.35 var(--sans);
-  }
-
+  /* A chosen setting, not a failure, so blocked reminder notices stay neutral; failures use the error notice. */
   .stop-reminder-error {
     flex: 1 1 100%;
   }
@@ -445,20 +408,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-
-  /* The alert stays mounted as an empty live region; take it out of the action grid so
-     its empty row cannot add a gap. */
-  .stop-reminder-error:empty {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    border: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   .stop-departures .stop-departure-list {
