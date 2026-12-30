@@ -261,16 +261,24 @@ export function ExploreContent({
             {community.content}
           </div>
         )}
-        {explorePanelStatus && (
-          <Notice
-            className={`navigation-panel-content explore-content-status explore-content-status-${explorePanelStatus.kind}${
-              explorePanelStatus.kind === 'loading' ? ' visually-hidden' : ''
-            }`}
-            tone={explorePanelStatus.kind === 'failure' ? 'error' : 'neutral'}
+        {explorePanelStatus?.kind === 'loading' && (
+          <p
+            className="navigation-panel-content explore-content-status explore-content-status-loading visually-hidden"
             role="status"
-            aria-live={explorePanelStatus.kind === 'failure' ? 'assertive' : 'polite'}
+            aria-live="polite"
             aria-atomic
-            icon={explorePanelStatus.kind === 'failure' ? <CloudOffIcon size={16} /> : null}
+          >
+            {explorePanelStatus.message}
+          </p>
+        )}
+        {explorePanelStatus?.kind === 'failure' && (
+          <Notice
+            className="navigation-panel-content explore-content-status explore-content-status-failure"
+            tone="error"
+            role="status"
+            aria-live="assertive"
+            aria-atomic
+            icon={<CloudOffIcon size={16} />}
             label={explorePanelStatus.message}
           />
         )}

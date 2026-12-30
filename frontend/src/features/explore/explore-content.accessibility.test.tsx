@@ -216,10 +216,11 @@ describe('ExploreContent accessibility workflows', () => {
       message: 'Loading map data…',
     }
     render(<PanelHarness status={loading} />)
-    const loadingStatus = screen.getByText('Loading map data…').closest('.recipe-notice')
-    expect(loadingStatus).toBeTruthy()
-    expect(loadingStatus?.classList.contains('visually-hidden')).toBe(true)
-    expect(loadingStatus?.getAttribute('role')).toBe('status')
+    const loadingStatus = screen.getByText('Loading map data…')
+    expect(loadingStatus.tagName).toBe('P')
+    expect(loadingStatus.classList.contains('recipe-notice')).toBe(false)
+    expect(loadingStatus.classList.contains('visually-hidden')).toBe(true)
+    expect(loadingStatus.getAttribute('role')).toBe('status')
     expect(screen.queryByText(/Find venue is unavailable/)).toBeNull()
 
     const failed: ExplorePanelStatus = {
@@ -251,7 +252,9 @@ describe('ExploreContent accessibility workflows', () => {
 
     expect(container.querySelector('.ui-skeleton-list--result')?.getAttribute('aria-hidden')).toBe('true')
     expect(screen.queryByText(/Find venue is unavailable/)).toBeNull()
-    expect(screen.getByText('Loading map data…').closest('.recipe-notice')?.classList.contains('visually-hidden')).toBe(true)
+    const loadingText = screen.getByText('Loading map data…')
+    expect(loadingText.classList.contains('recipe-notice')).toBe(false)
+    expect(loadingText.classList.contains('visually-hidden')).toBe(true)
     unmount()
 
     const busRoutesState = { ...createInitialExploreState(), mode: 'bus-routes' as const }
