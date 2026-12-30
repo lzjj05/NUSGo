@@ -12,7 +12,7 @@ import {
   type PersonalWaypointValidationIssue,
 } from '../../../domain/waypoints/personal/personal-waypoint'
 import { Button } from '../../../ui/button'
-import { AlertCircleIcon, ChevronDownIcon, InfoIcon, LocateIcon, TriangleAlertIcon } from '../../../ui/icons'
+import { AlertCircleIcon, ChevronDownIcon, InfoIcon, LocateIcon, SearchIcon, TriangleAlertIcon } from '../../../ui/icons'
 import { Notice } from '../../../ui/notice'
 import { PersonalWaypointAppearanceFields } from './components/personal-waypoint-appearance-fields'
 import { PersonalWaypointSummary } from './components/personal-waypoint-summary'
@@ -148,7 +148,10 @@ export function PersonalWaypointForm({
           <Autocomplete.Positioner className="personal-waypoint-category-positioner" sideOffset={4}>
             <Autocomplete.Popup className="personal-waypoint-category-popup">
               <Autocomplete.Empty>
-                <div className="personal-waypoint-category-empty">No matching categories</div>
+                <p className="status-line personal-waypoint-category-empty" role="status">
+                  <span className="status-icon" aria-hidden="true"><SearchIcon size={16} /></span>
+                  <span>No matching categories</span>
+                </p>
               </Autocomplete.Empty>
               <Autocomplete.List className="personal-waypoint-category-list">
                 {(category: string) => <Autocomplete.Item
@@ -220,7 +223,7 @@ export function PersonalWaypointForm({
       </> : <p>This waypoint was removed in another tab. Your draft is still here, but it cannot replace a deleted waypoint.</p>}
     </section>}
     <p className="status-line personal-waypoint-save-note">
-      <InfoIcon size={16} aria-hidden="true" />
+      <span className="status-icon" aria-hidden="true"><InfoIcon size={16} /></span>
       <span>Saved in this browser</span>
     </p>
     {status && status !== validationSummary && <Notice

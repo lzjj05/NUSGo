@@ -236,7 +236,9 @@ describe('PersonalWaypointPlacement', () => {
     expect(props.onApplyCoordinate).toHaveBeenCalledWith({ latitude: 51.5072, longitude: -0.1276 })
     rerender(<PersonalWaypointPlacement {...props} coordinate={{ latitude: 51.5072, longitude: -0.1276 }} />)
     expect(screen.getByText('Outside Singapore')).toBeTruthy()
-    expect(document.querySelector('.personal-waypoint-coordinate-note')?.textContent).toContain('Outside Singapore')
+    expect(screen.getByText('Check latitude comes first.')).toBeTruthy()
+    expect(document.querySelector('.personal-waypoint-coordinate-note')?.textContent)
+      .toContain('Outside SingaporeCheck latitude comes first.')
 
     rerender(<PersonalWaypointPlacement {...props} coordinate={coordinate} />)
     expect(document.querySelector('.personal-waypoint-coordinate-note')?.textContent).toBe('')

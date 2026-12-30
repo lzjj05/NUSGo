@@ -60,6 +60,21 @@ describe('PersonalWaypointForm', () => {
     expect(onChange).toHaveBeenLastCalledWith({ category: 'New category' })
   })
 
+  it('styles the category autocomplete empty state like the visibility filter', async () => {
+    const user = userEvent.setup()
+    render(<StatefulPersonalWaypointForm onChange={vi.fn()} />)
+
+    const categoryInput = screen.getByRole('combobox', { name: 'Category' })
+    await user.click(categoryInput)
+    await user.type(categoryInput, 'zzzz')
+
+    const empty = await screen.findByText('No matching categories')
+    const line = empty.closest('.status-line')
+    expect(line).toBeTruthy()
+    expect(line?.getAttribute('role')).toBe('status')
+    expect(line?.querySelector('.status-icon svg')).toBeTruthy()
+  })
+
   it('keeps field errors associated while hiding the repeated validation message visually', () => {
     const issues: PersonalWaypointValidationIssue[] = [
       { field: 'name', message: 'Must not be empty.' },
@@ -98,5 +113,6 @@ describe('PersonalWaypointForm', () => {
     const location = screen.getByRole('group', { name: 'Location' })
     expect(location.textContent).toContain('Latitude1.290000°')
     expect(location.textContent).toContain('Longitude103.780000°')
+    expect(document.querySelector('.personal-waypoint-save-note .status-icon svg')).toBeTruthy()
   })
 })

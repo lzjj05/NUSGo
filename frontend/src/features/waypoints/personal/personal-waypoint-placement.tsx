@@ -38,6 +38,7 @@ function CoordinateReadout({ coordinate }: { readonly coordinate: WaypointCoordi
 }
 
 const OUTSIDE_SINGAPORE_NOTE = 'Outside Singapore'
+const OUTSIDE_SINGAPORE_HINT = 'Check latitude comes first.'
 
 export function PersonalWaypointPlacement({
   coordinate,
@@ -213,6 +214,7 @@ export function PersonalWaypointPlacement({
         role="status"
         icon={<TriangleAlertIcon size={16} />}
         label={visibleWarning}
+        detail={visibleWarning ? OUTSIDE_SINGAPORE_HINT : undefined}
       />
       <div className="personal-waypoint-placement-location-actions">
         <Button

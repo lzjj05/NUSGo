@@ -168,7 +168,7 @@ export function PersonalWaypointList({
 
     {editMode && filterActive && (
       <p className="status-line personal-waypoint-list-filter-note">
-        <InfoIcon size={16} aria-hidden="true" />
+        <span className="status-icon" aria-hidden="true"><InfoIcon size={16} /></span>
         <span>
           {hasSearchFilter && activeCategoryFilter !== null
             ? 'Clear search and filters to reorder.'
