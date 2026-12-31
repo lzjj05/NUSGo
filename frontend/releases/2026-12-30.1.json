@@ -1,0 +1,20 @@
+{
+  "id": "2026-12-30.1",
+  "title": "Consistent map pins and clearer messages",
+  "sections": {
+    "Added": [],
+    "Improved": [
+      "Selected places, Personal Waypoints and trip destinations now use one map pin that points at the exact spot.",
+      "Notices, hints and empty states now share one style and shorter wording.",
+      "The mobile coordinate editor stays above the keyboard.",
+      "Drop-downs and scrollbars follow the theme's light or dark look.",
+      "Focusing a Personal Waypoint skips the animation when reduced motion is on."
+    ],
+    "Fixed": [
+      "The origin no longer draws a second marker when Current location is already on the same spot.",
+      "The outside-Singapore warning again says to enter latitude first.",
+      "The category search's no-match row now matches the visibility filter.",
+      "Explore's loading status no longer shows an empty message box."
+    ]
+  }
+}
