@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { publishWebsiteRelease } from './publish-website-release.mjs'
+import { createCloudflareApi, publishWebsiteRelease, verifyCloudflareDeployment } from './publish-website-release.mjs'
 
 const sha = 'a'.repeat(40)
 process.env.GITHUB_REPOSITORY = 'lzjj05/NUSGo'
@@ -187,4 +187,77 @@ test('retries partial publication without recreating the tag or duplicating the 
   assert.deepEqual(attempts[0].body, attempts[1].body)
   await publishWebsiteRelease(event(), api, cloudflareApi)
   assert.equal(writes.filter((write) => write.path === 'releases').length, 2)
+})
+
+async function withCloudflareFetch(respond, action) {
+  const previous = {
+    CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID,
+    CLOUDFLARE_PAGES_PROJECT: process.env.CLOUDFLARE_PAGES_PROJECT,
+    CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,
+  }
+  process.env.CLOUDFLARE_ACCOUNT_ID = 'account123'
+  process.env.CLOUDFLARE_PAGES_PROJECT = 'nusgo'
+  process.env.CLOUDFLARE_API_TOKEN = 'test-token'
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = respond
+  try {
+    await action()
+  } finally {
+    globalThis.fetch = originalFetch
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
+}
+
+test('requests Cloudflare deployments at the 25-record page size its API accepts', async () => {
+  const urls = []
+  await withCloudflareFetch(async (url) => {
+    urls.push(String(url))
+    return new Response(JSON.stringify(await cloudflareApi()), { status: 200 })
+  }, async () => {
+    const cloudflare = createCloudflareApi()
+    await cloudflare(2)
+  })
+  assert.equal(urls.length, 1)
+  assert.match(urls[0], /\/accounts\/account123\/pages\/projects\/nusgo\/deployments\?/)
+  assert.match(urls[0], /[?&]per_page=25(&|$)/)
+  assert.match(urls[0], /[?&]page=2(&|$)/)
+})
+
+test('reports the Cloudflare error detail when the deployment request is rejected', async () => {
+  await withCloudflareFetch(async () => new Response(JSON.stringify({
+    success: false,
+    errors: [{ code: 8000024, message: 'Invalid list options provided' }],
+  }), { status: 400 }), async () => {
+    const cloudflare = createCloudflareApi()
+    await assert.rejects(cloudflare(1), /HTTP 400.*Invalid list options provided/)
+  })
+})
+
+test('reads past a full Cloudflare deployment page when a response has no total', async () => {
+  const pages = []
+  const cloudflare = async (page) => {
+    pages.push(page)
+    const response = await cloudflareApi()
+    if (page === 1) {
+      response.result = Array.from({ length: 25 }, (_, index) => ({
+        ...response.result[0],
+        deployment_trigger: {
+          metadata: { ...response.result[0].deployment_trigger.metadata, commit_message: `other ${index}` },
+        },
+      }))
+      delete response.result_info
+    }
+    return response
+  }
+  const verifiedAt = await verifyCloudflareDeployment(
+    { id: 42, head_sha: sha },
+    1,
+    { started_at: '2026-11-04T12:30:00Z', completed_at: deployedAt },
+    cloudflare,
+  )
+  assert.deepEqual(pages, [1, 2])
+  assert.equal(verifiedAt, '2026-11-04T12:34:56.000Z')
 })
