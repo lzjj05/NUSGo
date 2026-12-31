@@ -118,14 +118,19 @@ self.addEventListener('fetch', (event) => {
   const scope = new URL(self.registration.scope)
   if (!url.pathname.startsWith(scope.pathname)) return
 
-  if (request.mode === 'navigate') {
+  const pathWithinScope = url.pathname.slice(scope.pathname.length)
+  const isStaticData = pathWithinScope.split('/').includes('data')
+  const isReleaseHistory = pathWithinScope === 'releases/index.json'
+  const isAppShellPath = pathWithinScope === '' || pathWithinScope === 'index.html'
+  // Only app routes get the cached shell. A navigation to a real static file, such as the
+  // Community Waypoint GeoJSON download, must return that file rather than the shell HTML.
+  const isStaticFile = !isAppShellPath && (isStaticData || isReleaseHistory || /\.[A-Za-z0-9]+$/.test(pathWithinScope))
+
+  if (request.mode === 'navigate' && !isStaticFile) {
     event.respondWith(appShellFirst(request, new URL('./', scope).href))
     return
   }
 
-  const pathWithinScope = url.pathname.slice(scope.pathname.length)
-  const isStaticData = pathWithinScope.split('/').includes('data')
-  const isReleaseHistory = pathWithinScope === 'releases/index.json'
   if (!STATIC_DESTINATIONS.has(request.destination) && !isStaticData && !isReleaseHistory) return
 
   event.respondWith(cacheFirst(request))

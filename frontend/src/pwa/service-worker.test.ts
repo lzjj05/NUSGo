@@ -61,6 +61,24 @@ describe('offline app launch', () => {
     expect(runtime.navigate('/other/')).toBeUndefined()
   })
 
+  it('returns the app shell for navigations to the app entry', async () => {
+    const shell = new Response('cached app')
+    const runtime = worker(shell)
+    expect(await runtime.navigate('/pwa/index.html')).toBe(shell)
+    expect(runtime.fetch).not.toHaveBeenCalled()
+  })
+
+  it('serves a static data navigation as data instead of the app shell', async () => {
+    const geojson = new Response('{"type":"FeatureCollection","features":[]}', {
+      headers: { 'Content-Type': 'application/geo+json' },
+    })
+    const runtime = worker(undefined, vi.fn().mockResolvedValue(geojson))
+    const response = await runtime.navigate('/pwa/data/community-waypoints.geojson')
+    expect(response).toBe(geojson)
+    expect(runtime.fetch).toHaveBeenCalledOnce()
+    expect(runtime.cache.put).toHaveBeenCalledOnce()
+  })
+
   it('returns a useful offline response if the shell is missing', async () => {
     const runtime = worker(undefined, vi.fn().mockRejectedValue(new Error('offline')))
     const response = await runtime.navigate()
