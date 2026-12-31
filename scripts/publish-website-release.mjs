@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { assertReleaseIdentity, formatReleaseNotes, validateReleaseNotes } from './release-history.mjs'
 
 const shaPattern = /^[0-9a-f]{40}$/i
+// Cloudflare rejects a Pages deployments list page larger than 25 with HTTP 400.
+const CLOUDFLARE_PAGE_SIZE = 25
 
 function required(name) {
   const value = process.env[name]
@@ -32,14 +34,17 @@ function createApi() {
 }
 
 
-function createCloudflareApi() {
+export function createCloudflareApi() {
   return async function cloudflareApi(page) {
     const account = encodeURIComponent(required('CLOUDFLARE_ACCOUNT_ID'))
     const project = encodeURIComponent(required('CLOUDFLARE_PAGES_PROJECT'))
-    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}/deployments?env=production&per_page=100&page=${page}`, {
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}/deployments?env=production&per_page=${CLOUDFLARE_PAGE_SIZE}&page=${page}`, {
       headers: { authorization: `Bearer ${required('CLOUDFLARE_API_TOKEN')}` },
     })
-    if (!response.ok) throw new Error(`Cloudflare deployment verification failed (HTTP ${response.status})`)
+    if (!response.ok) {
+      const detail = (await response.text()).replace(/\s+/g, ' ').trim().slice(0, 200)
+      throw new Error(`Cloudflare deployment verification failed (HTTP ${response.status})${detail ? `: ${detail}` : ''}`)
+    }
     const result = await response.json()
     if (result.success !== true || !Array.isArray(result.result)) throw new Error('Cloudflare deployment history is invalid')
     return result
@@ -64,7 +69,7 @@ export async function verifyCloudflareDeployment(run, attempt, step, cloudflareA
     if (matches.length > 1) throw new Error('Cloudflare has ambiguous production deployment records')
     if (matches.length === 1) return new Date(matches[0].latest_stage.ended_on).toISOString()
     const totalPages = response.result_info?.total_pages
-    if (Number.isInteger(totalPages) ? page >= totalPages : response.result.length < 100) break
+    if (Number.isInteger(totalPages) ? page >= totalPages : response.result.length < CLOUDFLARE_PAGE_SIZE) break
   }
   throw new Error(`No verified Cloudflare production deployment for run ${run.id} attempt ${attempt}`)
 }
